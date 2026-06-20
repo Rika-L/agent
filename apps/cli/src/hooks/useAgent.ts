@@ -82,7 +82,7 @@ export function useAgent(baseUrl = DEFAULT_BASE_URL): UseAgentReturn {
   const [error, setError] = useState<string | null>(null);
   const [settings, setSettings] = useState<AgentSettings>({
     provider: 'openai',
-    model: 'gpt-4o',
+    model: 'gpt-4.1',
     apiKey: '',
     reasoningDepth: 0,
   });

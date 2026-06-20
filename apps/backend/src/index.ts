@@ -11,17 +11,18 @@ import { cors } from 'hono/cors';
 import { errorMiddleware } from './middleware/error.js';
 import { agentRoutes } from './routes/agent.js';
 import { healthRoutes } from './routes/health.js';
+import { modelsRoute } from './routes/models.js';
 import { loadConfig } from './config.js';
 
 const app = new Hono();
 
-// 全局中间件
 app.use('*', cors());
-app.use('*', errorMiddleware);
+app.onError(errorMiddleware);
 
 // 挂载路由
 app.route('/api/v1/agent', agentRoutes);
 app.route('/api/v1', healthRoutes);
+app.route('/api/v1', modelsRoute);
 
 // 加载配置
 const config = loadConfig();

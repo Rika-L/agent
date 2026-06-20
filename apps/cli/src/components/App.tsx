@@ -5,9 +5,11 @@ import { InputBar } from './InputBar.js';
 import { StatusBar } from './StatusBar.js';
 import { SettingsPanel } from './SettingsPanel.js';
 import { useAgent } from '../hooks/useAgent.js';
+import { useModels } from '../hooks/useModels.js';
 
 export function App() {
   const { messages, sendMessage, connected, streaming, error, settings, updateSettings } = useAgent();
+  const { providers, loading: modelsLoading } = useModels();
   const [mode, setMode] = useState<'chat' | 'settings'>('chat');
 
   useInput((_input, key) => {
@@ -17,11 +19,17 @@ export function App() {
   });
 
   if (mode === 'settings') {
+    if (modelsLoading) {
+      return (
+        <Box padding={1}><Text>正在获取模型列表...</Text></Box>
+      );
+    }
     return (
       <SettingsPanel
         settings={settings}
         updateSettings={updateSettings}
         onClose={() => setMode('chat')}
+        providers={providers}
       />
     );
   }

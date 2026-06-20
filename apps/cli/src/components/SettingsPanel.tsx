@@ -1,166 +1,92 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { Box, Text, useInput } from 'ink';
 import type { AgentSettings } from '../hooks/useAgent.js';
+import type { ModelProvider } from '../hooks/useModels.js';
 
 interface SettingsPanelProps {
   settings: AgentSettings;
   updateSettings: (s: Partial<AgentSettings>) => void;
   onClose: () => void;
+  providers: ModelProvider[];
 }
 
-const PROVIDERS = [
-  { id: 'openai', name: 'OpenAI', models: ['gpt-4o', 'gpt-4o-mini', 'gpt-4-turbo', 'o1', 'o3-mini'] },
-  { id: 'anthropic', name: 'Anthropic', models: ['claude-3-opus-20240229', 'claude-3-sonnet-20240229', 'claude-3-haiku-20240307'] },
-  { id: 'deepseek', name: 'DeepSeek', models: ['deepseek-chat', 'deepseek-reasoner'] },
-] as const;
+type Field = 'provider' | 'model' | 'apikey' | 'reasoning';
 
-const REASONING_LEVELS = [
-  { value: 0, label: '关闭' },
-  { value: 1, label: '标准' },
-  { value: 2, label: '深度' },
-] as const;
+const REASONING_LABELS = ['关闭', '标准', '深度'];
 
-export function SettingsPanel({ settings, updateSettings, onClose }: SettingsPanelProps) {
-  const [focus, setFocus] = useState<'provider' | 'model' | 'apikey' | 'reasoning' | 'done'>('provider');
-  const [selectedProviderIdx, setSelectedProviderIdx] = useState(
-    Math.max(0, PROVIDERS.findIndex(p => p.id === settings.provider)),
-  );
-  const [selectedModelIdx, setSelectedModelIdx] = useState(0);
-  const [apiKeyInput, setApiKeyInput] = useState(settings.apiKey ?? '');
-  const [reasoningIdx, setReasoningIdx] = useState(settings.reasoningDepth ?? 0);
-  const [saved, setSaved] = useState(false);
+export function SettingsPanel({ settings, updateSettings, onClose, providers }: SettingsPanelProps) {
+  const [focus, setFocus] = useState<Field>('provider');
+  const [editKey, setEditKey] = useState(false);
+  const [keyInput, setKeyInput] = useState(settings.apiKey ?? '');
 
-  const currentProvider = PROVIDERS[selectedProviderIdx]!;
+  const selProvider = providers.find(p => p.id === settings.provider);
+  if (!selProvider) return null;
+
+  const selModelIdx = selProvider.models.indexOf(settings.model);
+  const providerIdx = providers.findIndex(p => p.id === settings.provider);
+
+  const save = useCallback((s: Partial<AgentSettings>) => {
+    updateSettings(s);
+  }, [updateSettings]);
+
+  const fields: Field[] = ['provider', 'model', 'apikey', 'reasoning'];
+  const focusIdx = fields.indexOf(focus);
 
   useInput((input, key) => {
-    if (focus === 'done') {
-      if (key.return) onClose();
-      return;
-    }
-
     if (key.escape) {
+      save({ apiKey: keyInput || undefined });
       onClose();
       return;
     }
-
-    if (key.return && focus === 'apikey') {
-      setFocus('reasoning');
+    if (editKey) {
+      if (key.return) { setEditKey(false); save({ apiKey: keyInput || undefined }); return; }
+      if (key.backspace || key.delete) { setKeyInput(p => p.slice(0, -1)); return; }
+      if (input && !key.ctrl && !key.meta) { setKeyInput(p => p + input); return; }
       return;
     }
-
-    if (key.return && focus === 'reasoning') {
-      updateSettings({
-        provider: currentProvider.id,
-        model: currentProvider.models[selectedModelIdx] ?? currentProvider.models[0],
-        apiKey: apiKeyInput || undefined,
-        reasoningDepth: reasoningIdx,
-      });
-      setSaved(true);
-      setFocus('done');
+    if (key.upArrow || input === 'k') { setFocus(fields[Math.max(0, focusIdx - 1)]!); return; }
+    if (key.downArrow || input === 'j') { setFocus(fields[Math.min(fields.length - 1, focusIdx + 1)]!); return; }
+    if (key.return && focus === 'apikey') { setEditKey(true); return; }
+    if (key.leftArrow || input === 'h') {
+      if (focus === 'provider') { const p = providers[(providerIdx - 1 + providers.length) % providers.length]!; save({ provider: p.id, model: p.models[0] }); }
+      else if (focus === 'model') { const m = (selModelIdx - 1 + selProvider.models.length) % selProvider.models.length; save({ model: selProvider.models[m] }); }
+      else if (focus === 'reasoning') { save({ reasoningDepth: ((settings.reasoningDepth ?? 0) - 1 + 3) % 3 }); }
       return;
     }
-
-    if (key.return && focus === 'provider') {
-      setFocus('model');
+    if (key.rightArrow || input === 'l') {
+      if (focus === 'provider') { const p = providers[(providerIdx + 1) % providers.length]!; save({ provider: p.id, model: p.models[0] }); }
+      else if (focus === 'model') { const m = (selModelIdx + 1) % selProvider.models.length; save({ model: selProvider.models[m] }); }
+      else if (focus === 'reasoning') { save({ reasoningDepth: ((settings.reasoningDepth ?? 0) + 1) % 3 }); }
       return;
-    }
-
-    if (key.return && focus === 'model') {
-      setFocus('apikey');
-      return;
-    }
-
-    if (focus === 'provider') {
-      if (key.upArrow || input === 'k') {
-        setSelectedProviderIdx(i => Math.max(0, i - 1));
-      } else if (key.downArrow || input === 'j') {
-        setSelectedProviderIdx(i => Math.min(PROVIDERS.length - 1, i + 1));
-      }
-    } else if (focus === 'model') {
-      const models = currentProvider.models;
-      if (key.upArrow || input === 'k') {
-        setSelectedModelIdx(i => Math.max(0, i - 1));
-      } else if (key.downArrow || input === 'j') {
-        setSelectedModelIdx(i => Math.min(models.length - 1, i + 1));
-      }
-    } else if (focus === 'apikey') {
-      if (key.backspace || key.delete) {
-        setApiKeyInput(prev => prev.slice(0, -1));
-      } else if (!key.ctrl && !key.meta && !key.shift && input) {
-        setApiKeyInput(prev => prev + input);
-      }
-    } else if (focus === 'reasoning') {
-      if (key.leftArrow || input === 'h') {
-        setReasoningIdx(i => Math.max(0, i - 1));
-      } else if (key.rightArrow || input === 'l') {
-        setReasoningIdx(i => Math.min(REASONING_LEVELS.length - 1, i + 1));
-      }
     }
   });
 
-  if (saved && focus === 'done') {
-    return (
-      <Box flexDirection="column" padding={2}>
-        <Text bold color="green">✓ 设置已保存</Text>
-        <Text dimColor>按 Enter 返回聊天</Text>
-      </Box>
-    );
-  }
-
-  const focusColor = (section: string) => (focus === section ? 'cyan' : undefined);
-
   return (
-    <Box flexDirection="column" padding={2} gap={1}>
-      <Text bold underline>⚙ 设置</Text>
-      <Text dimColor>ESC 返回 | ↑↓ 选择 | Enter 确认</Text>
-
-      <Box flexDirection="column" marginTop={1}>
-        <Text bold>AI 提供商</Text>
-        {PROVIDERS.map((p, i) => (
-          <Text key={p.id} color={focusColor('provider')}>
-            {focus === 'provider' && i === selectedProviderIdx ? '▸ ' : '  '}
-            {i === selectedProviderIdx ? '●' : '○'} {p.name}
-          </Text>
-        ))}
+    <Box flexDirection="column" padding={1}>
+      <Text bold>⚙ 设置</Text>
+      <Text dimColor>↑↓ 选择 · ←→ 切换 · Enter编辑密钥 · ESC返回</Text>
+      <Box flexDirection="column" marginTop={1} gap={0}>
+        {fields.map(f => {
+          const active = focus === f;
+          const editing = active && editKey;
+          let value: string;
+          if (f === 'provider') value = selProvider.name;
+          else if (f === 'model') value = settings.model;
+          else if (f === 'apikey') value = keyInput ? '•'.repeat(Math.min(keyInput.length, 20)) : '(使用 .env)';
+          else value = REASONING_LABELS[settings.reasoningDepth ?? 0] ?? '关闭';
+          return (
+            <Box key={f} justifyContent="space-between">
+              <Text bold={active} color={active ? 'cyan' : undefined}>
+                {active ? ' ▸' : '  '} {f === 'provider' ? 'AI 提供商' : f === 'model' ? '模型' : f === 'apikey' ? 'API 密钥' : '推理深度'}
+              </Text>
+              <Text color={active ? 'cyan' : undefined}>
+                {editing ? `${keyInput || ''}` : `[${value}]`}
+              </Text>
+            </Box>
+          );
+        })}
       </Box>
-
-      <Box flexDirection="column" marginTop={1}>
-        <Text bold>模型</Text>
-        {currentProvider.models.map((m, i) => (
-          <Text key={m} color={focusColor('model')}>
-            {focus === 'model' && i === selectedModelIdx ? '▸ ' : '  '}
-            {i === selectedModelIdx ? '●' : '○'} {m}
-          </Text>
-        ))}
-      </Box>
-
-      <Box flexDirection="column" marginTop={1}>
-        <Text bold>API 密钥</Text>
-        <Text color={focusColor('apikey')}>
-          {focus === 'apikey' ? '▸ ' : '  '}
-          {apiKeyInput
-            ? '•'.repeat(Math.min(apiKeyInput.length, 20))
-            : <Text dimColor>输入密钥（留空使用 .env）</Text>}
-        </Text>
-      </Box>
-
-      <Box flexDirection="column" marginTop={1}>
-        <Text bold>推理深度</Text>
-        <Text color={focusColor('reasoning')}>
-          {'  '}
-          {REASONING_LEVELS.map((r, i) => (
-            <Text key={r.value} color={i === reasoningIdx ? 'cyan' : undefined}>
-              {i === reasoningIdx ? '◉' : '○'} {r.label}{' '}
-            </Text>
-          ))}
-        </Text>
-      </Box>
-
-      {focus !== 'done' && (
-        <Box marginTop={1}>
-          <Text dimColor>切换到 reason 并回车以保存</Text>
-        </Box>
-      )}
+      <Box marginTop={1}><Text dimColor>ESC 返回后自动保存</Text></Box>
     </Box>
   );
 }
