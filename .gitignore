@@ -1,8 +1,8 @@
 node_modules/
 dist/
 .turbo/
-.vitepress/dist/
-.vitepress/cache/
+**/.vitepress/dist/
+**/.vitepress/cache/
 .codegraph/
 *.tsbuildinfo
 .env
