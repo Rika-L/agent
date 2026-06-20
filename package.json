@@ -5,7 +5,7 @@
     "build": "turbo run build",
     "dev": "turbo run dev --ui=tui",
     "dev:cli": "turbo run dev --filter=@rika-agent/cli",
-    "dev:tui": "tsx apps/cli/src/index.tsx",
+    "dev:tui": "pnpm exec tsx apps/cli/src/index.tsx",
     "dev:backend": "turbo run dev --filter=@rika-agent/backend",
     "dev:docs": "turbo run dev --filter=@rika-agent/docs",
     "lint": "turbo run lint",
