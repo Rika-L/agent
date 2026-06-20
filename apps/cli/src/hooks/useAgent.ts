@@ -7,6 +7,7 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react';
 import type { ToolCall, ToolResult, AgentEvent } from '@rika-agent/shared';
+import { loadSettings, saveSettings } from '../lib/settings-store.js';
 
 export interface DisplayMessage {
   id: string;
@@ -80,16 +81,15 @@ export function useAgent(baseUrl = DEFAULT_BASE_URL): UseAgentReturn {
   const [connected, setConnected] = useState(false);
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [settings, setSettings] = useState<AgentSettings>({
-    provider: 'openai',
-    model: 'gpt-4.1',
-    apiKey: '',
-    reasoningDepth: 0,
-  });
+  const [settings, setSettings] = useState<AgentSettings>(() => loadSettings());
   const abortRef = useRef<AbortController | null>(null);
 
   const updateSettings = useCallback((partial: Partial<AgentSettings>) => {
-    setSettings(prev => ({ ...prev, ...partial }));
+    setSettings(prev => {
+      const next = { ...prev, ...partial };
+      saveSettings(next);
+      return next;
+    });
   }, []);
 
   // 组件卸载时中断连接

@@ -31,7 +31,6 @@ export function createAgentService(): AgentService {
   const permissionEngine = createPermissionEngine();
   let abortController = new AbortController();
 
-  // 注册内置默认工具
   for (const tool of getDefaultTools()) {
     registry.register(tool, 'builtin');
   }
@@ -39,10 +38,15 @@ export function createAgentService(): AgentService {
   return {
     async *processMessage(text, runtimeConfig, settings?): AsyncGenerator<AgentEvent, AgentTerminal, void> {
       abortController = new AbortController();
-      const agentConfig = createAgentConfig(runtimeConfig, settings);
+      let agentConfig;
+      try {
+        agentConfig = createAgentConfig(runtimeConfig, settings);
+      } catch (err) {
+        yield { type: 'error', message: String(err) };
+        return { reason: 'error', error: err as Error };
+      }
       const tools = registry.getEnabled();
 
-      // 构造用户消息
       const userMessage: Message = {
         id: `msg_${Date.now()}`,
         role: 'user',

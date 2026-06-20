@@ -39,8 +39,6 @@ export async function* createAgentLoop(
     });
   }
 
-  yield { type: 'text_delta', content: 'Agent loop initialized.\n' };
-
   while (true) {
     // 步骤 1: 检查停止条件
     if (signal?.aborted) {
@@ -80,10 +78,10 @@ export async function* createAgentLoop(
       case 'tool_use':
         break; // 继续到工具执行
       case 'error': {
-        yield { type: 'error', message: 'Model returned error finish reason' };
+        yield { type: 'error', message: response.content || 'LLM 调用失败，请检查 API 密钥和网络连接' };
         return {
           reason: 'error',
-          error: new Error(response.content || 'Model returned error'),
+          error: new Error(response.content || 'LLM 调用失败'),
         };
       }
     }
