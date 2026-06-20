@@ -5,6 +5,7 @@
     "build": "turbo run build",
     "dev": "turbo run dev",
     "dev:cli": "turbo run dev --filter=@rika-agent/cli",
+    "dev:tui": "turbo run dev --filter=@rika-agent/cli",
     "dev:backend": "turbo run dev --filter=@rika-agent/backend",
     "dev:docs": "turbo run dev --filter=@rika-agent/docs",
     "lint": "turbo run lint",
