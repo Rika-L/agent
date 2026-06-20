@@ -1,22 +1,44 @@
 import React from 'react';
 import { Box, Text } from 'ink';
+import type { DisplayMessage } from '../hooks/useAgent.js';
 
 interface ChatPanelProps {
-  messages: Array<{ role: string; content: string }>;
+  messages: DisplayMessage[];
+  streaming?: boolean;
 }
 
-export function ChatPanel({ messages }: ChatPanelProps) {
+export function ChatPanel({ messages, streaming }: ChatPanelProps) {
   return (
     <Box flexDirection="column" padding={1}>
       {messages.length === 0 && (
-        <Text dimColor>Welcome to rika-agent. Type a message to begin.</Text>
+        <Text dimColor>欢迎使用 rika-agent。输入消息开始对话。</Text>
       )}
-      {messages.map((msg, i) => (
-        <Box key={i} flexDirection="column" marginBottom={1}>
-          <Text bold color={msg.role === 'user' ? 'green' : 'blue'}>
-            {msg.role === 'user' ? 'You' : 'Agent'}
+      {messages.map((msg) => (
+        <Box key={msg.id} flexDirection="column" marginBottom={1}>
+          <Text bold color={msg.role === 'user' ? 'green' : 'cyan'}>
+            {msg.role === 'user' ? '▸ 你' : '▸ Agent'}
           </Text>
-          <Text>{msg.content}</Text>
+          <Text>{msg.content || (streaming ? '...' : '')}</Text>
+          {msg.toolCalls && msg.toolCalls.length > 0 && (
+            <Box flexDirection="column" marginLeft={2} marginTop={1}>
+              {msg.toolCalls.map((tc, i) => {
+                const result = msg.toolResults?.find(r => r.toolCallId === tc.id);
+                return (
+                  <Box key={tc.id} flexDirection="column">
+                    <Text dimColor>
+                      🔧 {tc.name}({JSON.stringify(tc.input).slice(0, 100)})
+                      {result ? ' ✓' : ' ...'}
+                    </Text>
+                    {result && (
+                      <Text dimColor>
+                        → {String(result.result.output).slice(0, 200)}
+                      </Text>
+                    )}
+                  </Box>
+                );
+              })}
+            </Box>
+          )}
         </Box>
       ))}
     </Box>

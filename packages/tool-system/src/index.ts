@@ -7,3 +7,4 @@
 
 export { createRegistry } from './registry.js';
 export type { ToolRegistry } from './registry.js';
+export { getDefaultTools } from './built-in/index.js';

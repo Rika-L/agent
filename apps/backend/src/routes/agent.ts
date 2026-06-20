@@ -9,15 +9,25 @@ import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import type { AgentEvent, AgentTerminal } from '@rika-agent/shared';
 import { createAgentService } from '../services/agent-service.js';
+import { loadConfig } from '../config.js';
 
 export const agentRoutes = new Hono();
 const agentService = createAgentService();
 
 agentRoutes.post('/chat', async (c) => {
-  const { message } = await c.req.json<{ message: string }>();
+  const { message, settings } = await c.req.json<{
+    message: string;
+    settings?: {
+      provider?: string;
+      model?: string;
+      apiKey?: string;
+      reasoningDepth?: number;
+    };
+  }>();
 
   return streamSSE(c, async (stream) => {
-    const generator = agentService.processMessage(message, []);
+    const runtimeConfig = loadConfig();
+    const generator = agentService.processMessage(message, runtimeConfig, settings);
 
     try {
       for await (const event of generator) {

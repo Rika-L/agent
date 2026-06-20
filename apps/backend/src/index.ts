@@ -11,6 +11,7 @@ import { cors } from 'hono/cors';
 import { errorMiddleware } from './middleware/error.js';
 import { agentRoutes } from './routes/agent.js';
 import { healthRoutes } from './routes/health.js';
+import { loadConfig } from './config.js';
 
 const app = new Hono();
 
@@ -22,10 +23,17 @@ app.use('*', errorMiddleware);
 app.route('/api/v1/agent', agentRoutes);
 app.route('/api/v1', healthRoutes);
 
-const port = parseInt(process.env['PORT'] ?? '3000', 10);
+// 加载配置
+const config = loadConfig();
 
-serve({ fetch: app.fetch, port }, (info) => {
-  console.log(`rika-agent backend running on http://localhost:${info.port}`);
+if (!config.openaiApiKey && !config.anthropicApiKey) {
+  console.warn('⚠️  未配置 API 密钥。请创建 .env 文件并设置 OPENAI_API_KEY 或 ANTHROPIC_API_KEY');
+  console.warn('   参考 .env.example 文件');
+}
+
+serve({ fetch: app.fetch, port: config.port }, (info) => {
+  console.log(`rika-agent 后端运行在 http://localhost:${info.port}`);
+  console.log(`默认提供商: ${config.defaultProvider}, 模型: ${config.defaultModel}`);
 });
 
 export default app;

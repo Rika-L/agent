@@ -1,0 +1,184 @@
+/**
+ * OpenAI LLM Provider
+ *
+ * 基于 Vercel AI SDK (@ai-sdk/openai + ai) 实现。
+ * 支持文本生成和工具调用。
+ */
+
+import { streamText, tool as aiTool } from 'ai';
+import { createOpenAI } from '@ai-sdk/openai';
+import type { CoreMessage, ToolSet, LanguageModel } from 'ai';
+import type { Message, Tool } from '@rika-agent/shared';
+import type { LLMProvider, LLMResponse, ProviderConfig } from './types.js';
+
+/**
+ * 创建 OpenAI LLM Provider 实例。
+ * 使用 Vercel AI SDK 的 streamText API 与 OpenAI API 通信。
+ */
+export function createOpenAIProvider(): LLMProvider {
+  return {
+    async generate(
+      messages: Message[],
+      tools: Tool[],
+      config: ProviderConfig,
+    ): Promise<LLMResponse> {
+      try {
+        const openai = createOpenAI({
+          apiKey: config.apiKey,
+          ...(config.baseUrl ? { baseURL: config.baseUrl } : {}),
+        });
+
+        const { system, coreMessages } = toCoreMessages(messages);
+
+        const result = streamText({
+          model: openai(config.model) as unknown as LanguageModel,
+          messages: coreMessages,
+          ...(system ? { system } : {}),
+          ...(Object.keys(tools).length > 0
+            ? { tools: convertTools(tools) }
+            : {}),
+          temperature: config.temperature ?? 0,
+          maxTokens: config.maxTokens ?? 4096,
+          ...(config.reasoningDepth !== undefined
+            ? {
+                providerMetadata: {
+                  openai: {
+                    reasoningEffort:
+                      config.reasoningDepth >= 2
+                        ? 'high'
+                        : config.reasoningDepth >= 1
+                          ? 'medium'
+                          : 'low',
+                  },
+                },
+              }
+            : {}),
+        });
+
+        const [text, toolCalls, finishReason] = await Promise.all([
+          result.text,
+          result.toolCalls,
+          result.finishReason,
+        ]);
+
+        const mappedToolCalls = toolCalls?.map((tc) => ({
+          id: tc.toolCallId,
+          name: tc.toolName,
+          input: tc.args as Record<string, unknown>,
+        }));
+
+        return {
+          content: text ?? '',
+          toolCalls:
+            mappedToolCalls?.length ? mappedToolCalls : undefined,
+          finishReason: mapFinishReason(finishReason),
+        };
+      } catch {
+        return { content: '', finishReason: 'error' };
+      }
+    },
+  };
+}
+
+/**
+ * 将 @rika-agent/shared 的 Message[] 转换为 AI SDK 的 CoreMessage[]。
+ * 从消息列表中提取 system 消息作为 system 参数，其余转为 core messages。
+ */
+function toCoreMessages(
+  messages: Message[],
+): { system?: string; coreMessages: CoreMessage[] } {
+  let system: string | undefined;
+  const coreMessages: CoreMessage[] = [];
+
+  for (const msg of messages) {
+    switch (msg.role) {
+      case 'system': {
+        system = system ? `${system}\n${msg.content}` : msg.content;
+        break;
+      }
+      case 'user': {
+        coreMessages.push({ role: 'user', content: msg.content });
+        break;
+      }
+      case 'assistant': {
+        const parts: Array<
+          { type: 'text'; text: string }
+          | { type: 'tool-call'; toolCallId: string; toolName: string; args: unknown }
+        > = [];
+        if (msg.content) {
+          parts.push({ type: 'text', text: msg.content });
+        }
+        if (msg.toolCalls) {
+          for (const tc of msg.toolCalls) {
+            parts.push({
+              type: 'tool-call',
+              toolCallId: tc.id,
+              toolName: tc.name,
+              args: tc.input,
+            });
+          }
+        }
+        coreMessages.push({
+          role: 'assistant',
+          content:
+            parts.length === 1 && parts[0]?.type === 'text'
+              ? parts[0].text
+              : parts,
+        });
+        break;
+      }
+      case 'tool': {
+        const toolResult = msg.toolResult;
+        coreMessages.push({
+          role: 'tool',
+          content: [
+            {
+              type: 'tool-result',
+              toolCallId: msg.toolCalls?.[0]?.id ?? '',
+              toolName: msg.toolCalls?.[0]?.name ?? '',
+              result: toolResult?.output ?? msg.content,
+              isError: toolResult?.isError,
+            },
+          ],
+        });
+        break;
+      }
+    }
+  }
+
+  return { system, coreMessages };
+}
+
+/**
+ * 将 @rika-agent/shared 的 Tool[] 转换为 AI SDK 的 ToolSet。
+ */
+function convertTools(tools: Tool[]): ToolSet {
+  const result: ToolSet = {};
+  for (const tool of tools) {
+    result[tool.name] = aiTool({
+      description: tool.description,
+      parameters: tool.parameters,
+    });
+  }
+  return result;
+}
+
+/**
+ * 将 AI SDK 的 FinishReason 映射为 Provider 统一的 finishReason。
+ */
+function mapFinishReason(
+  reason: string,
+): LLMResponse['finishReason'] {
+  switch (reason) {
+    case 'stop':
+    case 'length':
+      return 'stop';
+    case 'tool-calls':
+      return 'tool_use';
+    case 'error':
+    case 'content-filter':
+      return 'error';
+    default:
+      return 'stop';
+  }
+}

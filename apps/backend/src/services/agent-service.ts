@@ -5,17 +5,23 @@
  * 权限引擎和 MCP 网关。
  */
 
-import {
-  createAgentLoop,
-} from '@rika-agent/agent-engine';
-import { createRegistry } from '@rika-agent/tool-system';
+import { createAgentLoop } from '@rika-agent/agent-engine';
+import { createRegistry, getDefaultTools } from '@rika-agent/tool-system';
 import { createPermissionEngine } from '@rika-agent/permission-engine';
-import type { AgentEvent, AgentTerminal, Tool, Message } from '@rika-agent/shared';
+import type { AgentEvent, AgentTerminal, Message } from '@rika-agent/shared';
+import { createAgentConfig } from '../config.js';
+import type { RuntimeConfig } from '../config.js';
 
 export interface AgentService {
   processMessage(
     text: string,
-    tools?: Tool[]
+    runtimeConfig: RuntimeConfig,
+    settings?: {
+      provider?: string;
+      model?: string;
+      apiKey?: string;
+      reasoningDepth?: number;
+    },
   ): AsyncGenerator<AgentEvent, AgentTerminal, void>;
   interrupt(): void;
 }
@@ -23,28 +29,35 @@ export interface AgentService {
 export function createAgentService(): AgentService {
   const registry = createRegistry();
   const permissionEngine = createPermissionEngine();
-  const abortController = new AbortController();
+  let abortController = new AbortController();
+
+  // 注册内置默认工具
+  for (const tool of getDefaultTools()) {
+    registry.register(tool, 'builtin');
+  }
 
   return {
-    async *processMessage(text: string, extraTools: Tool[]) {
-      // 注册任何额外的工具
-      for (const tool of extraTools) {
-        registry.register(tool, 'builtin');
-      }
+    async *processMessage(text, runtimeConfig, settings?): AsyncGenerator<AgentEvent, AgentTerminal, void> {
+      abortController = new AbortController();
+      const agentConfig = createAgentConfig(runtimeConfig, settings);
+      const tools = registry.getEnabled();
 
-      // 创建 agent 循环
-      const { generator } = createAgentLoop({
-        config: {
-          model: 'gpt-4',
-          provider: 'openai',
-          maxTokens: 4096,
-          systemPrompt: 'You are rika-agent, a helpful AI coding assistant.',
-        },
-        tools: registry.getEnabled(),
+      // 构造用户消息
+      const userMessage: Message = {
+        id: `msg_${Date.now()}`,
+        role: 'user',
+        content: text,
+        createdAt: new Date(),
+      };
+
+      const generator = createAgentLoop({
+        config: agentConfig,
+        tools,
+        initialMessages: [userMessage],
         signal: abortController.signal,
       });
 
-      yield* generator;
+      return yield* generator;
     },
 
     interrupt() {

@@ -7,3 +7,5 @@
 
 export { createAgentLoop } from './react-loop.js';
 export type { AgentParams, AgentLoop } from './types.js';
+export { createProvider, createOpenAIProvider, createAnthropicProvider } from './providers/index.js';
+export type { LLMProvider, LLMResponse, ProviderConfig } from './providers/types.js';

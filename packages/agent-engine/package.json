@@ -10,14 +10,20 @@
     }
   },
   "scripts": {
+    "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@rika-agent/shared": "workspace:*"
+    "@ai-sdk/anthropic": "^2.0.0",
+    "@ai-sdk/openai": "^2.0.0",
+    "@rika-agent/shared": "workspace:*",
+    "ai": "^4.2.0",
+    "zod": "^3.24.0"
   },
   "devDependencies": {
     "@rika-agent/typescript-config": "workspace:*",
+    "@types/node": "^20.19.43",
     "typescript": "^5.7.0",
     "vite": "^8.0.0",
     "vite-plugin-dts": "^4.0.0"

@@ -1,23 +1,29 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Box, Text } from 'ink';
-import TextInput from 'ink-text-input';
+import { useInput } from 'ink';
 
 interface InputBarProps {
-  value: string;
-  onChange: (value: string) => void;
   onSubmit: (value: string) => void;
 }
 
-export function InputBar({ value, onChange, onSubmit }: InputBarProps) {
+export function InputBar({ onSubmit }: InputBarProps) {
+  const [value, setValue] = useState('');
+
+  useInput((input, key) => {
+    if (key.return && value.trim()) {
+      onSubmit(value.trim());
+      setValue('');
+    } else if (key.backspace || key.delete) {
+      setValue(prev => prev.slice(0, -1));
+    } else if (!key.ctrl && !key.meta && !key.shift && input) {
+      setValue(prev => prev + input);
+    }
+  });
+
   return (
     <Box borderStyle="single" paddingX={1}>
-      <Text bold>&gt; </Text>
-      <TextInput
-        value={value}
-        onChange={onChange}
-        onSubmit={onSubmit}
-        placeholder="Type your message..."
-      />
+      <Text bold color="green">&gt; </Text>
+      <Text>{value || <Text dimColor>输入消息...</Text>}</Text>
     </Box>
   );
 }

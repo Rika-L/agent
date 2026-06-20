@@ -4,10 +4,15 @@
 
 export interface AgentConfig {
   model: string;
-  provider: string;
+  provider: 'openai' | 'anthropic' | 'deepseek' | string;
   maxTokens: number;
   systemPrompt: string;
   temperature?: number;
+  apiKey?: string;
+  baseUrl?: string;
+  /** 推理深度 (如 DeepSeek-R1: 0-2) */
+  reasoningDepth?: number;
+  env?: Record<string, string>;
 }
 
 export interface AgentState {

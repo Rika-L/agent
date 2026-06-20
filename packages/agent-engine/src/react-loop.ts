@@ -9,19 +9,35 @@
  * 参考: Claude Code 的 query.ts (~1700 行)
  */
 
+import { randomUUID } from 'node:crypto';
+
+import { createProvider } from './providers/index.js';
+import type { AgentParams } from './types.js';
 import type {
   AgentEvent,
   AgentTerminal,
   Message,
 } from '@rika-agent/shared';
-import type { AgentParams } from './types.js';
 
 export async function* createAgentLoop(
-  params: AgentParams
+  params: AgentParams,
 ): AsyncGenerator<AgentEvent, AgentTerminal, void> {
   const { config, tools, initialMessages, signal } = params;
   let turnCount = 0;
   const messages: Message[] = initialMessages ?? [];
+
+  // 创建 LLM Provider 实例 (在循环外创建，复用实例)
+  const provider = createProvider(config.provider);
+
+  // 注入系统提示词 (如果尚未存在)
+  if (config.systemPrompt && !messages.some((m) => m.role === 'system')) {
+    messages.unshift({
+      id: randomUUID(),
+      role: 'system',
+      content: config.systemPrompt,
+      createdAt: new Date(),
+    });
+  }
 
   yield { type: 'text_delta', content: 'Agent loop initialized.\n' };
 
@@ -34,82 +50,110 @@ export async function* createAgentLoop(
       return { reason: 'max_turns', turns: turnCount };
     }
 
-    // 步骤 2: 组装上下文 (压缩在此发生)
-    const context = assembleContext(messages, config.systemPrompt);
+    // 步骤 2: LLM 调用 (真实 Provider)
+    const response = await provider.generate(messages, tools, {
+      apiKey: config.apiKey ?? '',
+      model: config.model,
+      baseUrl: config.baseUrl,
+      temperature: config.temperature,
+      maxTokens: config.maxTokens,
+      reasoningDepth: config.reasoningDepth,
+    });
 
-    // 步骤 3: 模型调用 (桩代码 — 真实 LLM 集成待定)
-    const response = await callModel(context, config);
-    if (!response) {
-      return { reason: 'error', error: new Error('Model returned no response') };
-    }
+    // 步骤 3: 将 assistant 响应追加到消息历史
+    messages.push({
+      id: randomUUID(),
+      role: 'assistant',
+      content: response.content,
+      toolCalls: response.toolCalls,
+      createdAt: new Date(),
+    });
 
     yield { type: 'text_delta', content: response.content };
 
-    // 步骤 4: 从响应中解析工具调用
-    const toolCalls = parseToolCalls(response);
+    // 步骤 4: 根据 finishReason 分支处理
+    switch (response.finishReason) {
+      case 'stop': {
+        yield { type: 'done', content: response.content };
+        return { reason: 'completed', content: response.content };
+      }
+      case 'tool_use':
+        break; // 继续到工具执行
+      case 'error': {
+        yield { type: 'error', message: 'Model returned error finish reason' };
+        return {
+          reason: 'error',
+          error: new Error(response.content || 'Model returned error'),
+        };
+      }
+    }
+
+    // 步骤 5: 解析并执行工具调用
+    const toolCalls = response.toolCalls ?? [];
     if (toolCalls.length === 0) {
-      // 无工具 → 完成
+      // finishReason 为 tool_use 但无工具调用 → 视为完成
       yield { type: 'done', content: response.content };
       return { reason: 'completed', content: response.content };
     }
 
-    // 步骤 5: 执行每个工具
     for (const call of toolCalls) {
       yield { type: 'tool_use', toolCall: call };
       const tool = tools.find((t) => t.name === call.name);
       if (!tool) {
-        yield {
-          type: 'tool_result',
-          toolCallId: call.id,
-          result: { output: `Tool '${call.name}' not found`, isError: true, durationMs: 0 },
+        const result = {
+          output: `Tool '${call.name}' not found`,
+          isError: true,
+          durationMs: 0,
         };
+        yield { type: 'tool_result', toolCallId: call.id, result };
+        messages.push({
+          id: randomUUID(),
+          role: 'tool',
+          content: `Error: Tool '${call.name}' not found`,
+          toolCalls: [call],
+          toolResult: result,
+          createdAt: new Date(),
+        });
         continue;
       }
 
-      // 权限检查 (委托给权限引擎)
-      const ctx = { sessionId: '', workingDirectory: '', env: {}, signal: new AbortSignal() };
+      const ctx = {
+        sessionId: '',
+        workingDirectory: '',
+        env: config.env ?? {},
+        signal: signal ?? new AbortController().signal,
+      };
       const start = Date.now();
       try {
         const output = await tool.execute(call.input, ctx);
-        yield {
-          type: 'tool_result',
-          toolCallId: call.id,
-          result: { output, isError: false, durationMs: Date.now() - start },
-        };
+        const result = { output, isError: false, durationMs: Date.now() - start };
+        yield { type: 'tool_result', toolCallId: call.id, result };
+        messages.push({
+          id: randomUUID(),
+          role: 'tool',
+          content: String(output),
+          toolCalls: [call],
+          toolResult: result,
+          createdAt: new Date(),
+        });
       } catch (err) {
-        yield {
-          type: 'tool_result',
-          toolCallId: call.id,
-          result: { output: String(err), isError: true, durationMs: Date.now() - start },
+        const result = {
+          output: String(err),
+          isError: true,
+          durationMs: Date.now() - start,
         };
+        yield { type: 'tool_result', toolCallId: call.id, result };
+        messages.push({
+          id: randomUUID(),
+          role: 'tool',
+          content: String(err),
+          toolCalls: [call],
+          toolResult: result,
+          createdAt: new Date(),
+        });
       }
     }
 
     turnCount++;
   }
-}
-
-// --- 内部辅助函数 (目前为桩代码) ---
-
-interface Context {
-  messages: Message[];
-  systemPrompt: string;
-}
-
-function assembleContext(messages: Message[], systemPrompt: string): Context {
-  return { messages, systemPrompt };
-}
-
-interface ModelResponse {
-  content: string;
-  toolCalls?: Array<{ id: string; name: string; input: Record<string, unknown> }>;
-}
-
-async function callModel(_context: Context, _config: { model: string; provider: string }): Promise<ModelResponse | null> {
-  // 桩代码 — 第二阶段实现真正的 LLM 提供者集成
-  return { content: '', toolCalls: [] };
-}
-
-function parseToolCalls(response: ModelResponse) {
-  return response.toolCalls ?? [];
 }
