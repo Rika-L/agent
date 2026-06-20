@@ -1,0 +1,10 @@
+{
+  "extends": "@rika-agent/typescript-config/node.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "outDir": "dist",
+    "rootDir": "src"
+  },
+  "include": ["src"],
+  "exclude": ["node_modules", "dist"]
+}
