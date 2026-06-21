@@ -1,5 +1,31 @@
 # 变更日志
 
+## [2026-06-21] 指令系统 + 推理深度扩展
+
+### 指令系统 (/) 
+- 新增 `commands.ts` — 8 个命令: `/help /settings /model /provider /key /reasoning /clear /exit`
+- App.tsx 提交时自动检测 `/` 前缀，拦截并执行命令而非发送到后端
+- ESC 保留为设置面板快捷键，`/settings` 效果相同
+- 15 个测试用例覆盖所有命令及边界情况
+
+### 推理深度 5 级
+- 从 3 级(关闭/标准/深度) 扩展为 5 级(关闭/低/中/高/深度思考)
+- Provider 映射: 0→不传递, 1→low, 2→medium, 3→high, 4→xhigh
+- 修复 bug: level 0 之前错误传递 `reasoningEffort: 'low'`
+- 5 个测试用例验证各级映射
+
+### 文件变更
+| 文件 | 变更 |
+|------|------|
+| `apps/cli/src/commands.ts` | 新建 — 命令注册表与执行器 |
+| `apps/cli/src/__tests__/commands.test.ts` | 新建 — 15 个命令测试 |
+| `apps/cli/src/components/App.tsx` | 接入命令拦截 + 新 useAgent 属性 |
+| `apps/cli/src/hooks/useAgent.ts` | 暴露 setError + clearMessages |
+| `apps/cli/src/components/SettingsPanel.tsx` | 推理深度 5 级 + %5 循环 |
+| `apps/cli/package.json` + vitest.config.ts | CLI 测试基础设施 |
+| `packages/agent-engine/src/providers/openai.ts` | 0-4 映射 + bugfix |
+| `packages/agent-engine/src/providers/__tests__/openai.test.ts` | 5 个推理深度测试 |
+
 ## [2026-06-20] 模型选择 + DeepSeek + 推理深度 + 设置面板
 
 ### 新功能
