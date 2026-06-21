@@ -7,7 +7,7 @@
 
 import { streamText, tool as aiTool } from 'ai';
 import { createAnthropic } from '@ai-sdk/anthropic';
-import type { CoreMessage, LanguageModel, ToolSet } from 'ai';
+import type { ModelMessage, LanguageModel, ToolSet, FinishReason } from 'ai';
 import type { Message, Tool } from '@rika-agent/shared';
 import type { LLMProvider, LLMResponse, ProviderConfig } from './types.js';
 
@@ -27,17 +27,17 @@ export function createAnthropicProvider(): LLMProvider {
         baseURL: config.baseUrl,
       });
 
-      const { system, coreMessages } = toCoreMessages(messages);
+      const { system, modelMessages } = toModelMessages(messages);
 
       const result = streamText({
-        model: anthropic(config.model) as unknown as LanguageModel,
-        messages: coreMessages,
+        model: anthropic(config.model),
+        messages: modelMessages,
         ...(system ? { system } : {}),
         ...(Object.keys(tools).length > 0
           ? { tools: convertTools(tools) }
           : {}),
         temperature: config.temperature ?? 0,
-        maxTokens: config.maxTokens ?? 4096,
+        maxOutputTokens: config.maxTokens ?? 4096,
       });
 
       const [text, toolCalls, finishReason] = await Promise.all([
@@ -49,7 +49,7 @@ export function createAnthropicProvider(): LLMProvider {
       const mappedToolCalls = toolCalls?.map((tc) => ({
         id: tc.toolCallId,
         name: tc.toolName,
-        input: tc.args as Record<string, unknown>,
+        input: tc.input as Record<string, unknown>,
       }));
 
       return {
@@ -63,14 +63,14 @@ export function createAnthropicProvider(): LLMProvider {
 }
 
 /**
- * 将 @rika-agent/shared 的 Message[] 转换为 AI SDK 的 CoreMessage[]。
- * 从消息列表中提取 system 消息作为 system 参数，其余转为 core messages。
+ * 将 @rika-agent/shared 的 Message[] 转换为 AI SDK 的 ModelMessage[]。
+ * 从消息列表中提取 system 消息作为 system 参数，其余转为 model messages。
  */
-function toCoreMessages(
+function toModelMessages(
   messages: Message[],
-): { system?: string; coreMessages: CoreMessage[] } {
+): { system?: string; modelMessages: ModelMessage[] } {
   let system: string | undefined;
-  const coreMessages: CoreMessage[] = [];
+  const modelMessages: ModelMessage[] = [];
 
   for (const msg of messages) {
     switch (msg.role) {
@@ -79,11 +79,11 @@ function toCoreMessages(
         break;
       }
       case 'user': {
-        coreMessages.push({ role: 'user', content: msg.content });
+        modelMessages.push({ role: 'user', content: msg.content });
         break;
       }
       case 'assistant': {
-        const parts: Array<{ type: 'text'; text: string } | { type: 'tool-call'; toolCallId: string; toolName: string; args: unknown }> = [];
+        const parts: Array<{ type: 'text'; text: string } | { type: 'tool-call'; toolCallId: string; toolName: string; input: unknown }> = [];
         if (msg.content) {
           parts.push({ type: 'text', text: msg.content });
         }
@@ -93,11 +93,11 @@ function toCoreMessages(
               type: 'tool-call',
               toolCallId: tc.id,
               toolName: tc.name,
-              args: tc.input,
+              input: tc.input,
             });
           }
         }
-        coreMessages.push({
+        modelMessages.push({
           role: 'assistant',
           content: parts.length === 1 && parts[0]?.type === 'text'
             ? parts[0].text
@@ -107,15 +107,16 @@ function toCoreMessages(
       }
       case 'tool': {
         const toolResult = msg.toolResult;
-        coreMessages.push({
+        modelMessages.push({
           role: 'tool',
           content: [
             {
               type: 'tool-result',
               toolCallId: msg.toolCalls?.[0]?.id ?? '',
               toolName: msg.toolCalls?.[0]?.name ?? '',
-              result: toolResult?.output ?? msg.content,
-              isError: toolResult?.isError,
+              output: toolResult?.isError
+                ? { type: 'error-text', value: String(toolResult.output ?? msg.content) }
+                : { type: 'text', value: String(toolResult?.output ?? msg.content) },
             },
           ],
         });
@@ -124,7 +125,7 @@ function toCoreMessages(
     }
   }
 
-  return { system, coreMessages };
+  return { system, modelMessages };
 }
 
 /**
@@ -135,7 +136,7 @@ function convertTools(tools: Tool[]): ToolSet {
   for (const tool of tools) {
     result[tool.name] = aiTool({
       description: tool.description,
-      parameters: tool.parameters,
+      inputSchema: tool.parameters,
     });
   }
   return result;
@@ -145,7 +146,7 @@ function convertTools(tools: Tool[]): ToolSet {
  * 将 AI SDK 的 FinishReason 映射为 Provider 统一的 finishReason。
  */
 function mapFinishReason(
-  reason: string,
+  reason: FinishReason,
 ): LLMResponse['finishReason'] {
   switch (reason) {
     case 'stop':

@@ -15,10 +15,10 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^2.0.0",
-    "@ai-sdk/openai": "^2.0.0",
+    "@ai-sdk/anthropic": "^3.0.85",
+    "@ai-sdk/openai": "^3.0.73",
     "@rika-agent/shared": "workspace:*",
-    "ai": "^4.2.0",
+    "ai": "^6.0.208",
     "zod": "^3.24.0"
   },
   "devDependencies": {

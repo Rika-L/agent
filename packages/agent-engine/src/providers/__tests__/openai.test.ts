@@ -143,7 +143,7 @@ describe('OpenAIProvider', () => {
       expect.objectContaining({
         model: 'gpt-4o-instance',
         temperature: 0.7,
-        maxTokens: 1024,
+        maxOutputTokens: 1024,
       }),
     );
   });
@@ -176,7 +176,7 @@ describe('OpenAIProvider', () => {
         type: 'tool-call' as const,
         toolCallId: 'call_1',
         toolName: 'get_weather',
-        args: { location: 'Tokyo' },
+        input: { location: 'Tokyo' },
       },
     ];
 
@@ -249,7 +249,7 @@ describe('OpenAIProvider', () => {
         tools: {
           get_weather: {
             description: 'Get weather for a location',
-            parameters: expect.anything(),
+            inputSchema: expect.anything(),
           },
         },
       }),

@@ -51,11 +51,11 @@ const defaultMessage: Message = {
 
 function makeStreamTextResult(overrides: Partial<{
   text: string;
-  toolCalls: Array<{
-    toolCallId: string;
-    toolName: string;
-    args: Record<string, unknown>;
-  }>;
+    toolCalls: Array<{
+      toolCallId: string;
+      toolName: string;
+      input: Record<string, unknown>;
+    }>;
   finishReason: string;
 }> = {}) {
   return {
@@ -65,7 +65,7 @@ function makeStreamTextResult(overrides: Partial<{
         type: 'tool-call' as const,
         toolCallId: tc.toolCallId,
         toolName: tc.toolName,
-        args: tc.args,
+        input: tc.input,
       })) ?? [],
     ),
     finishReason: Promise.resolve(overrides.finishReason ?? 'stop'),
@@ -146,7 +146,7 @@ describe('Anthropic Provider', () => {
       const callArgs = mockStreamText.mock.calls[0]![0];
       expect(callArgs.model).toBeDefined();
       expect(callArgs.temperature).toBe(0.7);
-      expect(callArgs.maxTokens).toBe(2048);
+      expect(callArgs.maxOutputTokens).toBe(2048);
     });
 
     it('should use defaults for optional config values', async () => {
@@ -161,7 +161,7 @@ describe('Anthropic Provider', () => {
 
       const callArgs = mockStreamText.mock.calls[0]![0];
       expect(callArgs.temperature).toBe(0);
-      expect(callArgs.maxTokens).toBe(4096);
+      expect(callArgs.maxOutputTokens).toBe(4096);
     });
   });
 
@@ -174,7 +174,7 @@ describe('Anthropic Provider', () => {
             {
               toolCallId: 'call-1',
               toolName: 'get_weather',
-              args: { city: 'Tokyo' },
+              input: { city: 'Tokyo' },
             },
           ],
           finishReason: 'tool-calls',
@@ -243,12 +243,12 @@ describe('Anthropic Provider', () => {
             {
               toolCallId: 'call-1',
               toolName: 'search_web',
-              args: { query: 'weather Tokyo' },
+              input: { query: 'weather Tokyo' },
             },
             {
               toolCallId: 'call-2',
               toolName: 'get_time',
-              args: { timezone: 'Asia/Tokyo' },
+              input: { timezone: 'Asia/Tokyo' },
             },
           ],
           finishReason: 'tool-calls',
