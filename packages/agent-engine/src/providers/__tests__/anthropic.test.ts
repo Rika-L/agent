@@ -8,10 +8,10 @@
  * - 验证 finishReason 映射
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { Message, Tool } from '@rika-agent/shared';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Mock } from 'vitest';
 import { z } from 'zod';
-import type { Message, Tool } from '@rika-agent/shared';
 import type { ProviderConfig } from '../types.js';
 
 // --- Mocks ---
@@ -49,16 +49,18 @@ const defaultMessage: Message = {
   createdAt: new Date('2026-01-01'),
 };
 
-function makeStreamTextResult(overrides: Partial<{
-  text: string;
+function makeStreamTextResult(
+  overrides: Partial<{
+    text: string;
     toolCalls: Array<{
       toolCallId: string;
       toolName: string;
       input: Record<string, unknown>;
     }>;
-  finishReason: string;
-  usage: { promptTokens: number; completionTokens: number; totalTokens: number };
-}> = {}) {
+    finishReason: string;
+    usage: { promptTokens: number; completionTokens: number; totalTokens: number };
+  }> = {},
+) {
   return {
     text: Promise.resolve(overrides.text ?? 'Hello!'),
     toolCalls: Promise.resolve(
@@ -70,9 +72,7 @@ function makeStreamTextResult(overrides: Partial<{
       })) ?? [],
     ),
     finishReason: Promise.resolve(overrides.finishReason ?? 'stop'),
-    usage: Promise.resolve(
-      overrides.usage ?? { promptTokens: 5, completionTokens: 10, totalTokens: 15 },
-    ),
+    usage: Promise.resolve(overrides.usage ?? { promptTokens: 5, completionTokens: 10, totalTokens: 15 }),
   };
 }
 
@@ -82,9 +82,7 @@ describe('Anthropic Provider', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     // Default mock: createAnthropic returns a function that returns a model
-    mockCreateAnthropic.mockReturnValue(
-      (modelId: string) => ({ modelId }),
-    );
+    mockCreateAnthropic.mockReturnValue((modelId: string) => ({ modelId }));
   });
 
   describe('createAnthropicProvider()', () => {
@@ -97,16 +95,10 @@ describe('Anthropic Provider', () => {
 
   describe('generate() - text only', () => {
     it('should return text content when no tools are called', async () => {
-      mockStreamText.mockReturnValue(
-        makeStreamTextResult({ text: 'Hello! How can I help you?' }),
-      );
+      mockStreamText.mockReturnValue(makeStreamTextResult({ text: 'Hello! How can I help you?' }));
 
       const provider = createAnthropicProvider();
-      const result = await provider.generate(
-        [defaultMessage],
-        [],
-        defaultConfig,
-      );
+      const result = await provider.generate([defaultMessage], [], defaultConfig);
 
       expect(result.content).toBe('Hello! How can I help you?');
       expect(result.toolCalls).toBeUndefined();
@@ -129,11 +121,7 @@ describe('Anthropic Provider', () => {
       mockStreamText.mockReturnValue(makeStreamTextResult());
 
       const provider = createAnthropicProvider();
-      await provider.generate(
-        [defaultMessage],
-        [],
-        { ...defaultConfig, baseUrl: 'https://custom.anthropic.com' },
-      );
+      await provider.generate([defaultMessage], [], { ...defaultConfig, baseUrl: 'https://custom.anthropic.com' });
 
       expect(mockCreateAnthropic).toHaveBeenCalledWith({
         apiKey: 'sk-test-anthropic-key',
@@ -157,11 +145,7 @@ describe('Anthropic Provider', () => {
       mockStreamText.mockReturnValue(makeStreamTextResult());
 
       const provider = createAnthropicProvider();
-      await provider.generate(
-        [defaultMessage],
-        [],
-        { apiKey: 'sk-key', model: 'claude-3-haiku' },
-      );
+      await provider.generate([defaultMessage], [], { apiKey: 'sk-key', model: 'claude-3-haiku' });
 
       const callArgs = mockStreamText.mock.calls[0]![0];
       expect(callArgs.temperature).toBe(0);
@@ -199,11 +183,7 @@ describe('Anthropic Provider', () => {
       ];
 
       const provider = createAnthropicProvider();
-      const result = await provider.generate(
-        [defaultMessage],
-        tools,
-        defaultConfig,
-      );
+      const result = await provider.generate([defaultMessage], tools, defaultConfig);
 
       expect(result.content).toBe('');
       expect(result.toolCalls).toBeDefined();
@@ -226,7 +206,9 @@ describe('Anthropic Provider', () => {
           parameters: z.object({ city: z.string() }),
           isReadOnly: true,
           isConcurrencySafe: true,
-          async execute() { return ''; },
+          async execute() {
+            return '';
+          },
         },
       ];
 
@@ -266,7 +248,9 @@ describe('Anthropic Provider', () => {
           parameters: z.object({ query: z.string() }),
           isReadOnly: true,
           isConcurrencySafe: true,
-          async execute() { return ''; },
+          async execute() {
+            return '';
+          },
         },
         {
           name: 'get_time',
@@ -274,16 +258,14 @@ describe('Anthropic Provider', () => {
           parameters: z.object({ timezone: z.string() }),
           isReadOnly: true,
           isConcurrencySafe: true,
-          async execute() { return ''; },
+          async execute() {
+            return '';
+          },
         },
       ];
 
       const provider = createAnthropicProvider();
-      const result = await provider.generate(
-        [defaultMessage],
-        tools,
-        defaultConfig,
-      );
+      const result = await provider.generate([defaultMessage], tools, defaultConfig);
 
       expect(result.toolCalls).toHaveLength(2);
       expect(result.toolCalls![0]!.name).toBe('search_web');
@@ -327,9 +309,7 @@ describe('Anthropic Provider', () => {
       const callArgs = mockStreamText.mock.calls[0]![0];
       expect(callArgs.system).toBe('You are a helpful assistant.');
       // System messages should not appear in the messages array
-      const messageRoles = callArgs.messages.map(
-        (m: { role: string }) => m.role,
-      );
+      const messageRoles = callArgs.messages.map((m: { role: string }) => m.role);
       expect(messageRoles).not.toContain('system');
       expect(messageRoles).toEqual(['user']);
     });
@@ -422,16 +402,10 @@ describe('Anthropic Provider', () => {
       ['content-filter', 'error'],
       ['other', 'stop'],
     ])('should map finish reason "%s" to "%s"', async (input, expected) => {
-      mockStreamText.mockReturnValue(
-        makeStreamTextResult({ finishReason: input }),
-      );
+      mockStreamText.mockReturnValue(makeStreamTextResult({ finishReason: input }));
 
       const provider = createAnthropicProvider();
-      const result = await provider.generate(
-        [defaultMessage],
-        [],
-        defaultConfig,
-      );
+      const result = await provider.generate([defaultMessage], [], defaultConfig);
       expect(result.finishReason).toBe(expected);
     });
   });
@@ -446,11 +420,7 @@ describe('Anthropic Provider', () => {
       );
 
       const provider = createAnthropicProvider();
-      const result = await provider.generate(
-        [defaultMessage],
-        [],
-        defaultConfig,
-      );
+      const result = await provider.generate([defaultMessage], [], defaultConfig);
 
       expect(result.usage).toBeDefined();
       expect(result.usage!.promptTokens).toBe(10);
@@ -465,9 +435,7 @@ describe('Anthropic Provider', () => {
       });
 
       const provider = createAnthropicProvider();
-      await expect(
-        provider.generate([defaultMessage], [], defaultConfig),
-      ).rejects.toThrow('API connection failed');
+      await expect(provider.generate([defaultMessage], [], defaultConfig)).rejects.toThrow('API connection failed');
     });
   });
 });

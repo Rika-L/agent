@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { Session } from '@rika-agent/shared';
@@ -24,7 +24,7 @@ export function loadSessions(): Session[] {
     if (existsSync(SESSIONS_PATH)) {
       const raw = readFileSync(SESSIONS_PATH, 'utf-8');
       const stored = JSON.parse(raw) as StoredSession[];
-      return stored.map(s => ({
+      return stored.map((s) => ({
         ...s,
         createdAt: new Date(s.createdAt),
       }));
@@ -41,11 +41,11 @@ export function saveSessions(sessions: Session[]): void {
 
   try {
     mkdirSync(SESSIONS_DIR, { recursive: true });
-    const stored: StoredSession[] = sessions.map(s => ({
+    const stored: StoredSession[] = sessions.map((s) => ({
       ...s,
       createdAt: s.createdAt.toISOString(),
     }));
-    writeFileSync(SESSIONS_PATH, JSON.stringify(stored, null, 2) + '\n');
+    writeFileSync(SESSIONS_PATH, `${JSON.stringify(stored, null, 2)}\n`);
   } catch {
     // 写入失败时静默忽略
   }

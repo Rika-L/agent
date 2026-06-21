@@ -2,8 +2,8 @@
  * @rika-agent/backend — 配置模块测试
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { loadConfig, createAgentConfig } from '../../config.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createAgentConfig, loadConfig } from '../../config.js';
 import type { RuntimeConfig } from '../../config.js';
 
 // 保存原始环境变量，方便测试后恢复
@@ -12,13 +12,13 @@ const originalEnv = { ...process.env };
 beforeEach(() => {
   vi.resetModules();
   // 每个测试前清除 dotenv 的影响
-  delete process.env['OPENAI_API_KEY'];
-  delete process.env['ANTHROPIC_API_KEY'];
-  delete process.env['OPENAI_BASE_URL'];
-  delete process.env['ANTHROPIC_BASE_URL'];
-  delete process.env['DEFAULT_PROVIDER'];
-  delete process.env['DEFAULT_MODEL'];
-  delete process.env['PORT'];
+  process.env.OPENAI_API_KEY = undefined;
+  process.env.ANTHROPIC_API_KEY = undefined;
+  process.env.OPENAI_BASE_URL = undefined;
+  process.env.ANTHROPIC_BASE_URL = undefined;
+  process.env.DEFAULT_PROVIDER = undefined;
+  process.env.DEFAULT_MODEL = undefined;
+  process.env.PORT = undefined;
 });
 
 afterEach(() => {
@@ -28,11 +28,11 @@ afterEach(() => {
 
 describe('loadConfig', () => {
   it('从环境变量加载 OpenAI 配置', () => {
-    process.env['OPENAI_API_KEY'] = 'sk-test-openai';
-    process.env['OPENAI_BASE_URL'] = 'https://custom.openai.com/v1';
-    process.env['DEFAULT_PROVIDER'] = 'openai';
-    process.env['DEFAULT_MODEL'] = 'gpt-4-turbo';
-    process.env['PORT'] = '8080';
+    process.env.OPENAI_API_KEY = 'sk-test-openai';
+    process.env.OPENAI_BASE_URL = 'https://custom.openai.com/v1';
+    process.env.DEFAULT_PROVIDER = 'openai';
+    process.env.DEFAULT_MODEL = 'gpt-4-turbo';
+    process.env.PORT = '8080';
 
     const config = loadConfig();
 
@@ -44,10 +44,10 @@ describe('loadConfig', () => {
   });
 
   it('从环境变量加载 Anthropic 配置', () => {
-    process.env['ANTHROPIC_API_KEY'] = 'sk-ant-test';
-    process.env['ANTHROPIC_BASE_URL'] = 'https://custom.anthropic.com';
-    process.env['DEFAULT_PROVIDER'] = 'anthropic';
-    process.env['DEFAULT_MODEL'] = 'claude-3-5-sonnet-20241022';
+    process.env.ANTHROPIC_API_KEY = 'sk-ant-test';
+    process.env.ANTHROPIC_BASE_URL = 'https://custom.anthropic.com';
+    process.env.DEFAULT_PROVIDER = 'anthropic';
+    process.env.DEFAULT_MODEL = 'claude-3-5-sonnet-20241022';
 
     const config = loadConfig();
 
@@ -68,7 +68,7 @@ describe('loadConfig', () => {
   });
 
   it('处理 PORT 为非数字时使用默认值', () => {
-    process.env['PORT'] = 'abc';
+    process.env.PORT = 'abc';
 
     const config = loadConfig();
 

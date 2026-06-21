@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { renderHook, act } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { useSessions } from '../hooks/useSessions.js';
 import type { UseSessionsReturn } from '../hooks/useSessions.js';
 
@@ -48,15 +48,21 @@ describe('useSessions', () => {
     });
 
     it('多次创建时标题编号递增', () => {
-      act(() => { result.current.createSession(); });
-      act(() => { result.current.createSession(); });
+      act(() => {
+        result.current.createSession();
+      });
+      act(() => {
+        result.current.createSession();
+      });
 
-      const titles = result.current.sessions.map(s => s.title);
+      const titles = result.current.sessions.map((s) => s.title);
       expect(titles).toEqual(['对话 1', '对话 2', '对话 3']);
     });
 
     it('新会话的消息数和 token 为 0', () => {
-      act(() => { result.current.createSession(); });
+      act(() => {
+        result.current.createSession();
+      });
 
       const newSession = result.current.sessions[1]!;
       expect(newSession.messageCount).toBe(0);
@@ -66,10 +72,14 @@ describe('useSessions', () => {
 
   describe('switchSession', () => {
     it('切换到指定会话', () => {
-      act(() => { result.current.createSession(); });
+      act(() => {
+        result.current.createSession();
+      });
       const firstId = result.current.sessions[0]!.id;
 
-      act(() => { result.current.switchSession(firstId); });
+      act(() => {
+        result.current.switchSession(firstId);
+      });
 
       expect(result.current.currentSessionId).toBe(firstId);
     });
@@ -77,7 +87,9 @@ describe('useSessions', () => {
     it('切换到不存在的 ID 时不操作', () => {
       const originalId = result.current.currentSessionId;
 
-      act(() => { result.current.switchSession('nonexistent'); });
+      act(() => {
+        result.current.switchSession('nonexistent');
+      });
 
       expect(result.current.currentSessionId).toBe(originalId);
     });
@@ -85,29 +97,41 @@ describe('useSessions', () => {
 
   describe('deleteSession', () => {
     it('删除非当前会话，当前会话不变', () => {
-      act(() => { result.current.createSession(); });
-      act(() => { result.current.createSession(); });
+      act(() => {
+        result.current.createSession();
+      });
+      act(() => {
+        result.current.createSession();
+      });
       const firstId = result.current.sessions[0]!.id;
 
       // 切换到第三个会话，然后删除第一个
-      act(() => { result.current.switchSession(result.current.sessions[2]!.id); });
+      act(() => {
+        result.current.switchSession(result.current.sessions[2]!.id);
+      });
       const currentBeforeDelete = result.current.currentSessionId;
 
-      act(() => { result.current.deleteSession(firstId); });
+      act(() => {
+        result.current.deleteSession(firstId);
+      });
 
       expect(result.current.sessions).toHaveLength(2);
       expect(result.current.currentSessionId).toBe(currentBeforeDelete);
     });
 
     it('删除当前会话时自动切换到第一个可用会话', () => {
-      act(() => { result.current.createSession(); });
+      act(() => {
+        result.current.createSession();
+      });
       const firstId = result.current.sessions[0]!.id;
       const secondId = result.current.sessions[1]!.id;
 
       // 当前是第二个（创建后自动切换到的）
       expect(result.current.currentSessionId).toBe(secondId);
 
-      act(() => { result.current.deleteSession(secondId); });
+      act(() => {
+        result.current.deleteSession(secondId);
+      });
 
       expect(result.current.sessions).toHaveLength(1);
       expect(result.current.currentSessionId).toBe(firstId);
@@ -116,7 +140,9 @@ describe('useSessions', () => {
     it('删除最后一个会话时重置为新会话', () => {
       const originalSession = result.current.sessions[0]!;
 
-      act(() => { result.current.deleteSession(originalSession.id); });
+      act(() => {
+        result.current.deleteSession(originalSession.id);
+      });
 
       expect(result.current.sessions).toHaveLength(1);
       expect(result.current.sessions[0]!.id).not.toBe(originalSession.id);
@@ -127,7 +153,9 @@ describe('useSessions', () => {
     it('删除不存在的 ID 无影响', () => {
       const originalSessions = result.current.sessions;
 
-      act(() => { result.current.deleteSession('nonexistent'); });
+      act(() => {
+        result.current.deleteSession('nonexistent');
+      });
 
       expect(result.current.sessions).toEqual(originalSessions);
     });
@@ -137,16 +165,22 @@ describe('useSessions', () => {
     it('重命名指定会话的标题', () => {
       const session = result.current.sessions[0]!;
 
-      act(() => { result.current.renameSession(session.id, '新标题'); });
+      act(() => {
+        result.current.renameSession(session.id, '新标题');
+      });
 
       expect(result.current.sessions[0]!.title).toBe('新标题');
     });
 
     it('重命名不影响其他会话', () => {
-      act(() => { result.current.createSession(); });
+      act(() => {
+        result.current.createSession();
+      });
       const firstId = result.current.sessions[0]!.id;
 
-      act(() => { result.current.renameSession(firstId, '修改后'); });
+      act(() => {
+        result.current.renameSession(firstId, '修改后');
+      });
 
       expect(result.current.sessions[0]!.title).toBe('修改后');
       expect(result.current.sessions[1]!.title).toBe('对话 2');
@@ -173,7 +207,9 @@ describe('useSessions', () => {
     });
 
     it('只更新目标会话的 token', () => {
-      act(() => { result.current.createSession(); });
+      act(() => {
+        result.current.createSession();
+      });
       const firstId = result.current.sessions[0]!.id;
       const secondId = result.current.sessions[1]!.id;
 
@@ -190,18 +226,26 @@ describe('useSessions', () => {
     it('递增指定会话的消息计数', () => {
       const session = result.current.sessions[0]!;
 
-      act(() => { result.current.incrementMessageCount(session.id); });
+      act(() => {
+        result.current.incrementMessageCount(session.id);
+      });
       expect(result.current.sessions[0]!.messageCount).toBe(1);
 
-      act(() => { result.current.incrementMessageCount(session.id); });
+      act(() => {
+        result.current.incrementMessageCount(session.id);
+      });
       expect(result.current.sessions[0]!.messageCount).toBe(2);
     });
 
     it('只递增目标会话的计数', () => {
-      act(() => { result.current.createSession(); });
+      act(() => {
+        result.current.createSession();
+      });
       const firstId = result.current.sessions[0]!.id;
 
-      act(() => { result.current.incrementMessageCount(firstId); });
+      act(() => {
+        result.current.incrementMessageCount(firstId);
+      });
 
       expect(result.current.sessions[0]!.messageCount).toBe(1);
       expect(result.current.sessions[1]!.messageCount).toBe(0);
@@ -215,10 +259,14 @@ describe('useSessions', () => {
     });
 
     it('切换后正确更新', () => {
-      act(() => { result.current.createSession(); });
+      act(() => {
+        result.current.createSession();
+      });
       const secondSession = result.current.sessions[1]!;
 
-      act(() => { result.current.switchSession(secondSession.id); });
+      act(() => {
+        result.current.switchSession(secondSession.id);
+      });
 
       expect(result.current.currentSession!.id).toBe(secondSession.id);
     });

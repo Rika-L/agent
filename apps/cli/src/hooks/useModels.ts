@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 export interface ModelProvider {
   id: string;
@@ -32,7 +32,7 @@ export function useModels(baseUrl = BASE_URL): UseModelsReturn {
       try {
         const res = await fetch(`${baseUrl}/api/v1/models`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json() as { providers: ModelProvider[] };
+        const data = (await res.json()) as { providers: ModelProvider[] };
         if (!cancelled && data.providers?.length) {
           setProviders(data.providers);
           setError(null);
@@ -47,7 +47,9 @@ export function useModels(baseUrl = BASE_URL): UseModelsReturn {
     }
 
     fetchModels();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [baseUrl]);
 
   return { providers, loading, error };

@@ -1,5 +1,5 @@
-import { z } from 'zod';
 import type { Tool } from '@rika-agent/shared';
+import { z } from 'zod';
 
 const ThinkParams = z.object({
   prompt: z.string().describe('要思考的问题或推理步骤'),

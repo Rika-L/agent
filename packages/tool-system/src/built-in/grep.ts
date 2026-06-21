@@ -1,7 +1,7 @@
-import { z } from 'zod';
-import { readFile, readdir, stat } from 'fs/promises';
-import { join, relative } from 'path';
+import { readFile, readdir, stat } from 'node:fs/promises';
+import { join, relative } from 'node:path';
 import type { Tool, ToolContext } from '@rika-agent/shared';
+import { z } from 'zod';
 
 const GrepParams = z.object({
   pattern: z.string().describe('搜索的正则表达式'),
@@ -19,8 +19,7 @@ export function createGrepTool(): Tool {
     isConcurrencySafe: true,
 
     async execute(input, _context: ToolContext) {
-      const { pattern, path: searchPath = '.', maxResults } =
-        GrepParams.parse(input);
+      const { pattern, path: searchPath = '.', maxResults } = GrepParams.parse(input);
       const regex = new RegExp(pattern, 'g');
       const results: string[] = [];
 
@@ -29,8 +28,7 @@ export function createGrepTool(): Tool {
         try {
           const entries = await readdir(dir, { withFileTypes: true });
           for (const entry of entries) {
-            if (entry.name.startsWith('.') || entry.name === 'node_modules')
-              continue;
+            if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
             const fullPath = join(dir, entry.name);
             if (entry.isDirectory()) await searchDir(fullPath);
             else if (entry.isFile()) await searchFile(fullPath);
@@ -49,9 +47,7 @@ export function createGrepTool(): Tool {
             regex.lastIndex = 0;
             if (regex.test(line)) {
               const relPath = relative(searchPath, filePath);
-              results.push(
-                `${relPath}:${i + 1}: ${line.trim().slice(0, 200)}`,
-              );
+              results.push(`${relPath}:${i + 1}: ${line.trim().slice(0, 200)}`);
               if (results.length >= maxResults) break;
             }
           }
@@ -64,12 +60,9 @@ export function createGrepTool(): Tool {
         const rootStat = await stat(searchPath);
         if (rootStat.isDirectory()) await searchDir(searchPath);
         else await searchFile(searchPath);
-        return results.length > 0
-          ? results.join('\n')
-          : `未找到匹配: ${pattern}`;
+        return results.length > 0 ? results.join('\n') : `未找到匹配: ${pattern}`;
       } catch (err: unknown) {
-        const message =
-          err instanceof Error ? err.message : String(err);
+        const message = err instanceof Error ? err.message : String(err);
         return `搜索失败: ${message}`;
       }
     },

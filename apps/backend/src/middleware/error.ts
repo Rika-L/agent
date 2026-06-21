@@ -14,6 +14,6 @@ export const errorMiddleware: ErrorHandler = (err, c) => {
         status: 500,
       },
     },
-    500
+    500,
   );
 };

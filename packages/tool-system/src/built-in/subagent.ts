@@ -1,5 +1,5 @@
-import { z } from 'zod';
 import type { Tool } from '@rika-agent/shared';
+import { z } from 'zod';
 
 const SubAgentParams = z.object({
   task: z.string().describe('要执行的具体任务描述'),
@@ -14,7 +14,8 @@ const SubAgentParams = z.object({
 export function createSubAgentTool(): Tool {
   return {
     name: 'subagent',
-    description: '创建一个子代理执行独立任务，适用于需要专注处理的子任务，如代码审查、文件分析、多步骤研究等。子代理有独立的上下文，完成后返回结果。',
+    description:
+      '创建一个子代理执行独立任务，适用于需要专注处理的子任务，如代码审查、文件分析、多步骤研究等。子代理有独立的上下文，完成后返回结果。',
     parameters: SubAgentParams,
     isReadOnly: true,
     isConcurrencySafe: true,

@@ -6,8 +6,8 @@
  * 通过 HTTP/SSE 连接到 Hono 后端。
  */
 
-import React from 'react';
 import { render } from 'ink';
+import React from 'react';
 import { App } from './components/App.js';
 
 render(<App />);

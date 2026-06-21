@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ToolContext } from '@rika-agent/shared';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBashTool } from '../bash.js';
 
 const mockContext: ToolContext = {
@@ -95,30 +95,22 @@ describe('bash tool', () => {
   describe('execute', () => {
     // child_process.exec has complex overloads incompatible with mock
     // signatures. Use as any to bypass strict type checking on mocks.
-    async function mockExecCallback(
-      fn: (cb: Function) => void,
-    ): Promise<void> {
-      const { exec } = await import('child_process');
-      (exec as any).mockImplementation(
-        (_cmd: string, _opts: unknown, cb: Function) => {
-          fn(cb);
-        },
-      );
+    async function mockExecCallback(fn: (cb: Function) => void): Promise<void> {
+      const { exec } = await import('node:child_process');
+      (exec as any).mockImplementation((_cmd: string, _opts: unknown, cb: Function) => {
+        fn(cb);
+      });
     }
 
     it('should return stdout on successful execution', async () => {
-      await mockExecCallback(
-        (cb: Function) => cb(null, { stdout: 'hello world\n', stderr: '' }),
-      );
+      await mockExecCallback((cb: Function) => cb(null, { stdout: 'hello world\n', stderr: '' }));
 
       const result = await tool.execute({ command: 'echo hello' }, mockContext);
       expect(result).toBe('hello world\n');
     });
 
     it('should include stderr when present', async () => {
-      await mockExecCallback(
-        (cb: Function) => cb(null, { stdout: 'out', stderr: 'warn: something' }),
-      );
+      await mockExecCallback((cb: Function) => cb(null, { stdout: 'out', stderr: 'warn: something' }));
 
       const result = await tool.execute({ command: 'cmd' }, mockContext);
       expect(result).toContain('STDERR');
@@ -126,9 +118,7 @@ describe('bash tool', () => {
     });
 
     it('should return "(无输出)" when both stdout and stderr are empty', async () => {
-      await mockExecCallback(
-        (cb: Function) => cb(null, { stdout: '', stderr: '' }),
-      );
+      await mockExecCallback((cb: Function) => cb(null, { stdout: '', stderr: '' }));
 
       const result = await tool.execute({ command: 'silent' }, mockContext);
       expect(result).toBe('(无输出)');
@@ -151,26 +141,22 @@ describe('bash tool', () => {
     });
 
     it('should use provided timeout', async () => {
-      const { exec } = await import('child_process');
-      (exec as any).mockImplementation(
-        (_cmd: string, _opts: { timeout?: number }, cb: Function) => {
-          expect(_opts.timeout).toBe(5000);
-          cb(null, { stdout: 'ok', stderr: '' });
-        },
-      );
+      const { exec } = await import('node:child_process');
+      (exec as any).mockImplementation((_cmd: string, _opts: { timeout?: number }, cb: Function) => {
+        expect(_opts.timeout).toBe(5000);
+        cb(null, { stdout: 'ok', stderr: '' });
+      });
 
       await tool.execute({ command: 'echo hi', timeout: 5000 }, mockContext);
       expect(exec).toHaveBeenCalled();
     });
 
     it('should pass workdir to exec', async () => {
-      const { exec } = await import('child_process');
-      (exec as any).mockImplementation(
-        (_cmd: string, _opts: { cwd?: string }, cb: Function) => {
-          expect(_opts.cwd).toBe('/my/project');
-          cb(null, { stdout: 'ok', stderr: '' });
-        },
-      );
+      const { exec } = await import('node:child_process');
+      (exec as any).mockImplementation((_cmd: string, _opts: { cwd?: string }, cb: Function) => {
+        expect(_opts.cwd).toBe('/my/project');
+        cb(null, { stdout: 'ok', stderr: '' });
+      });
 
       await tool.execute({ command: 'pwd', workdir: '/my/project' }, mockContext);
       expect(exec).toHaveBeenCalled();

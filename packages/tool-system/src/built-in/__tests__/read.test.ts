@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ToolContext } from '@rika-agent/shared';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createReadTool } from '../read.js';
 
 const mockContext: ToolContext = {
@@ -75,7 +75,7 @@ describe('read tool', () => {
 
   describe('execute', () => {
     async function getMockReadFile() {
-      const { readFile } = await import('fs/promises');
+      const { readFile } = await import('node:fs/promises');
       return vi.mocked(readFile);
     }
 
@@ -91,10 +91,7 @@ describe('read tool', () => {
       const mockReadFile = await getMockReadFile();
       mockReadFile.mockResolvedValue(Buffer.from('hello'));
 
-      const result = await tool.execute(
-        { path: '/tmp/file.txt', encoding: 'base64' },
-        mockContext,
-      );
+      const result = await tool.execute({ path: '/tmp/file.txt', encoding: 'base64' }, mockContext);
       expect(result).toBe(Buffer.from('hello').toString('base64'));
     });
 
@@ -102,10 +99,7 @@ describe('read tool', () => {
       const mockReadFile = await getMockReadFile();
       mockReadFile.mockResolvedValue(Buffer.from('a\nb\nc\nd\ne\n'));
 
-      const result = await tool.execute(
-        { path: '/tmp/file.txt', offset: 2 },
-        mockContext,
-      );
+      const result = await tool.execute({ path: '/tmp/file.txt', offset: 2 }, mockContext);
       expect(result).toBe('c\nd\ne\n');
     });
 
@@ -113,10 +107,7 @@ describe('read tool', () => {
       const mockReadFile = await getMockReadFile();
       mockReadFile.mockResolvedValue(Buffer.from('a\nb\nc\nd\ne\n'));
 
-      const result = await tool.execute(
-        { path: '/tmp/file.txt', limit: 3 },
-        mockContext,
-      );
+      const result = await tool.execute({ path: '/tmp/file.txt', limit: 3 }, mockContext);
       expect(result).toBe('a\nb\nc');
     });
 
@@ -124,10 +115,7 @@ describe('read tool', () => {
       const mockReadFile = await getMockReadFile();
       mockReadFile.mockResolvedValue(Buffer.from('a\nb\nc\nd\ne\n'));
 
-      const result = await tool.execute(
-        { path: '/tmp/file.txt', offset: 1, limit: 2 },
-        mockContext,
-      );
+      const result = await tool.execute({ path: '/tmp/file.txt', offset: 1, limit: 2 }, mockContext);
       expect(result).toBe('b\nc');
     });
 
@@ -136,10 +124,7 @@ describe('read tool', () => {
       const err = Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
       mockReadFile.mockRejectedValue(err);
 
-      const result = await tool.execute(
-        { path: '/tmp/missing.txt' },
-        mockContext,
-      );
+      const result = await tool.execute({ path: '/tmp/missing.txt' }, mockContext);
       expect(result).toBe('文件不存在: /tmp/missing.txt');
     });
 

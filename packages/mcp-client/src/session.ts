@@ -5,7 +5,7 @@
  *  initialize → 能力协商 → 工具/资源/提示访问 → shutdown
  */
 
-import type { McpServerConfig, McpCapabilities, McpToolDefinition } from './types.js';
+import type { McpCapabilities, McpServerConfig, McpToolDefinition } from './types.js';
 
 export interface McpSession {
   config: McpServerConfig;

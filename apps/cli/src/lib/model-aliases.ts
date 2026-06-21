@@ -5,7 +5,7 @@ const ALIASES: Record<string, string> = {
   'gpt-4.1-mini': 'GPT-4.1 Mini',
   'gpt-4o-mini': 'GPT-4o Mini',
   'o3-mini': 'O3 Mini',
-  'o1': 'O1',
+  o1: 'O1',
   // Anthropic
   'claude-opus-4-8': 'Claude Opus 4.8',
   'claude-sonnet-4-6': 'Claude Sonnet 4.6',

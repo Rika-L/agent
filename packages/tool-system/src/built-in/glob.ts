@@ -1,6 +1,6 @@
-import { z } from 'zod';
-import { glob } from 'fs/promises';
+import { glob } from 'node:fs/promises';
 import type { Tool, ToolContext } from '@rika-agent/shared';
+import { z } from 'zod';
 
 const GlobParams = z.object({
   pattern: z.string().describe('glob 匹配模式，如 **/*.ts'),
@@ -24,12 +24,9 @@ export function createGlobTool(): Tool {
           results.push(entry);
           if (results.length >= maxResults) break;
         }
-        return results.length > 0
-          ? results.join('\n')
-          : `未匹配到文件: ${pattern}`;
+        return results.length > 0 ? results.join('\n') : `未匹配到文件: ${pattern}`;
       } catch (err: unknown) {
-        const message =
-          err instanceof Error ? err.message : String(err);
+        const message = err instanceof Error ? err.message : String(err);
         return `搜索失败: ${message}`;
       }
     },

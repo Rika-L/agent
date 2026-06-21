@@ -5,10 +5,10 @@
  * 支持文本生成和工具调用。
  */
 
-import { streamText, tool as aiTool } from 'ai';
 import { createAnthropic } from '@ai-sdk/anthropic';
-import type { ModelMessage, LanguageModel, ToolSet, FinishReason } from 'ai';
 import type { Message, Tool } from '@rika-agent/shared';
+import { tool as aiTool, streamText } from 'ai';
+import type { FinishReason, LanguageModel, ModelMessage, ToolSet } from 'ai';
 import type { LLMProvider, LLMResponse, ProviderConfig } from './types.js';
 
 /**
@@ -17,11 +17,7 @@ import type { LLMProvider, LLMResponse, ProviderConfig } from './types.js';
  */
 export function createAnthropicProvider(): LLMProvider {
   return {
-    async generate(
-      messages: Message[],
-      tools: Tool[],
-      config: ProviderConfig,
-    ): Promise<LLMResponse> {
+    async generate(messages: Message[], tools: Tool[], config: ProviderConfig): Promise<LLMResponse> {
       const anthropic = createAnthropic({
         apiKey: config.apiKey,
         baseURL: config.baseUrl,
@@ -33,9 +29,7 @@ export function createAnthropicProvider(): LLMProvider {
         model: anthropic(config.model),
         messages: modelMessages,
         ...(system ? { system } : {}),
-        ...(Object.keys(tools).length > 0
-          ? { tools: convertTools(tools) }
-          : {}),
+        ...(Object.keys(tools).length > 0 ? { tools: convertTools(tools) } : {}),
         temperature: config.temperature ?? 0,
         maxOutputTokens: config.maxTokens ?? 4096,
       });
@@ -55,8 +49,7 @@ export function createAnthropicProvider(): LLMProvider {
 
       return {
         content: text ?? '',
-        toolCalls:
-          mappedToolCalls?.length ? mappedToolCalls : undefined,
+        toolCalls: mappedToolCalls?.length ? mappedToolCalls : undefined,
         finishReason: mapFinishReason(finishReason),
         usage: usage
           ? {
@@ -73,9 +66,7 @@ export function createAnthropicProvider(): LLMProvider {
  * 将 @rika-agent/shared 的 Message[] 转换为 AI SDK 的 ModelMessage[]。
  * 从消息列表中提取 system 消息作为 system 参数，其余转为 model messages。
  */
-function toModelMessages(
-  messages: Message[],
-): { system?: string; modelMessages: ModelMessage[] } {
+function toModelMessages(messages: Message[]): { system?: string; modelMessages: ModelMessage[] } {
   let system: string | undefined;
   const modelMessages: ModelMessage[] = [];
 
@@ -90,7 +81,9 @@ function toModelMessages(
         break;
       }
       case 'assistant': {
-        const parts: Array<{ type: 'text'; text: string } | { type: 'tool-call'; toolCallId: string; toolName: string; input: unknown }> = [];
+        const parts: Array<
+          { type: 'text'; text: string } | { type: 'tool-call'; toolCallId: string; toolName: string; input: unknown }
+        > = [];
         if (msg.content) {
           parts.push({ type: 'text', text: msg.content });
         }
@@ -106,9 +99,7 @@ function toModelMessages(
         }
         modelMessages.push({
           role: 'assistant',
-          content: parts.length === 1 && parts[0]?.type === 'text'
-            ? parts[0].text
-            : parts,
+          content: parts.length === 1 && parts[0]?.type === 'text' ? parts[0].text : parts,
         });
         break;
       }
@@ -152,9 +143,7 @@ function convertTools(tools: Tool[]): ToolSet {
 /**
  * 将 AI SDK 的 FinishReason 映射为 Provider 统一的 finishReason。
  */
-function mapFinishReason(
-  reason: FinishReason,
-): LLMResponse['finishReason'] {
+function mapFinishReason(reason: FinishReason): LLMResponse['finishReason'] {
   switch (reason) {
     case 'stop':
     case 'length':

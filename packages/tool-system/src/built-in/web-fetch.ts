@@ -1,5 +1,5 @@
-import { z } from 'zod';
 import type { Tool, ToolContext } from '@rika-agent/shared';
+import { z } from 'zod';
 
 const WebFetchParams = z.object({
   url: z.string().url().describe('要获取的 URL'),
@@ -21,8 +21,7 @@ export function createWebFetchTool(): Tool {
           signal: AbortSignal.timeout(15000),
           headers: { 'User-Agent': 'rika-agent/1.0' },
         });
-        if (!response.ok)
-          return `HTTP ${response.status}: ${response.statusText}`;
+        if (!response.ok) return `HTTP ${response.status}: ${response.statusText}`;
         const text = await response.text();
         const MAX_OUTPUT_LENGTH = 10000;
         return (
@@ -30,10 +29,8 @@ export function createWebFetchTool(): Tool {
           (text.length > MAX_OUTPUT_LENGTH ? `\n... (输出截断, 共 ${text.length} 字符)` : '')
         );
       } catch (err: unknown) {
-        if (err instanceof Error && err.name === 'TimeoutError')
-          return `请求超时: ${url}`;
-        const message =
-          err instanceof Error ? err.message : String(err);
+        if (err instanceof Error && err.name === 'TimeoutError') return `请求超时: ${url}`;
+        const message = err instanceof Error ? err.message : String(err);
         return `请求失败: ${message}`;
       }
     },

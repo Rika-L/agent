@@ -4,8 +4,5 @@
  */
 
 declare module 'fs/promises' {
-  export function glob(
-    pattern: string,
-    options?: { cwd?: string },
-  ): AsyncIterable<string>;
+  export function glob(pattern: string, options?: { cwd?: string }): AsyncIterable<string>;
 }

@@ -6,9 +6,9 @@
  */
 
 import { createAgentLoop } from '@rika-agent/agent-engine';
-import { createRegistry, getDefaultTools } from '@rika-agent/tool-system';
 import { createPermissionEngine } from '@rika-agent/permission-engine';
 import type { AgentEvent, AgentTerminal, Message } from '@rika-agent/shared';
+import { createRegistry, getDefaultTools } from '@rika-agent/tool-system';
 import { createAgentConfig } from '../config.js';
 import type { RuntimeConfig } from '../config.js';
 import { logger } from '../logger.js';
@@ -42,7 +42,9 @@ export function createAgentService(): AgentService {
       let agentConfig;
       try {
         agentConfig = createAgentConfig(runtimeConfig, settings);
-        logger.info(`Agent 请求: provider=${agentConfig.provider} model=${agentConfig.model} msg="${text.slice(0, 50)}"`);
+        logger.info(
+          `Agent 请求: provider=${agentConfig.provider} model=${agentConfig.model} msg="${text.slice(0, 50)}"`,
+        );
       } catch (err) {
         logger.error('创建 Agent 配置失败:', String(err));
         yield { type: 'error', message: String(err) };

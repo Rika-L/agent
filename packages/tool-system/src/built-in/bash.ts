@@ -1,7 +1,7 @@
-import { z } from 'zod';
-import { exec } from 'child_process';
-import { promisify } from 'util';
+import { exec } from 'node:child_process';
+import { promisify } from 'node:util';
 import type { Tool, ToolContext } from '@rika-agent/shared';
+import { z } from 'zod';
 
 const execAsync = promisify(exec);
 
@@ -35,7 +35,7 @@ export function createBashTool(): Tool<z.infer<typeof BashParams>, string> {
         const MAX_OUTPUT_LENGTH = 5000;
         let output = stdout + (stderr ? `\nSTDERR:\n${stderr}` : '');
         if (output.length > MAX_OUTPUT_LENGTH) {
-          output = output.slice(0, MAX_OUTPUT_LENGTH) + `\n... (输出截断, 共 ${output.length} 字符)`;
+          output = `${output.slice(0, MAX_OUTPUT_LENGTH)}\n... (输出截断, 共 ${output.length} 字符)`;
         }
         return output || '(无输出)';
       } catch (err: unknown) {
@@ -43,11 +43,7 @@ export function createBashTool(): Tool<z.infer<typeof BashParams>, string> {
           return `命令超时 (${timeout}ms)`;
         }
         const message =
-          err instanceof Error
-            ? 'stderr' in err
-              ? String((err as any).stderr)
-              : err.message
-            : String(err);
+          err instanceof Error ? ('stderr' in err ? String((err as any).stderr) : err.message) : String(err);
         return `命令执行失败: ${message}`;
       }
     },

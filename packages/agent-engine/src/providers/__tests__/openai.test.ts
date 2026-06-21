@@ -1,7 +1,7 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import type { Message, Tool } from '@rika-agent/shared';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Mock } from 'vitest';
 import { z } from 'zod';
-import type { Message, Tool } from '@rika-agent/shared';
 import type { ProviderConfig } from '../types.js';
 
 // Mock AI SDK modules
@@ -14,14 +14,11 @@ vi.mock('ai', () => ({
   tool: vi.fn(<T>(config: T) => config),
 }));
 
-import { createOpenAIProvider } from '../openai.js';
 import { createOpenAI } from '@ai-sdk/openai';
 import { streamText } from 'ai';
+import { createOpenAIProvider } from '../openai.js';
 
-function makeMessage(
-  role: Message['role'],
-  content: string,
-): Message {
+function makeMessage(role: Message['role'], content: string): Message {
   return {
     id: `msg_${Math.random().toString(36).slice(2, 8)}`,
     role,

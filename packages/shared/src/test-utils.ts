@@ -1,5 +1,5 @@
+import type { AgentEvent, AgentTerminal, Message, ToolCall, ToolResult } from './types/agent.js';
 import type { Tool } from './types/tool.js';
-import type { ToolResult, ToolCall, Message, AgentEvent, AgentTerminal } from './types/agent.js';
 
 export function createMockTool(overrides: Partial<Tool> = {}): Tool {
   return {

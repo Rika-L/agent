@@ -1,22 +1,37 @@
-import React, { useState } from 'react';
-import { Box, Text, useInput } from 'ink';
 import { execSync } from 'node:child_process';
-import { ChatPanel } from './ChatPanel.js';
-import { InputBar } from './InputBar.js';
-import { StatusBar } from './StatusBar.js';
-import { estimateTokens } from './ContextBar.js';
-import { SettingsPanel } from './SettingsPanel.js';
-import { useAgent } from '../hooks/useAgent.js';
-import { useModels } from '../hooks/useModels.js';
+import { Box, Text, useInput } from 'ink';
+import React, { useState } from 'react';
 import { executeCommand } from '../commands.js';
 import type { CommandContext } from '../commands.js';
-import { saveProfile, loadProfile, listProfiles, deleteProfile } from '../lib/profile-store.js';
+import { useAgent } from '../hooks/useAgent.js';
+import { useModels } from '../hooks/useModels.js';
+import { deleteProfile, listProfiles, loadProfile, saveProfile } from '../lib/profile-store.js';
+import { ChatPanel } from './ChatPanel.js';
+import { estimateTokens } from './ContextBar.js';
+import { InputBar } from './InputBar.js';
+import { SettingsPanel } from './SettingsPanel.js';
+import { StatusBar } from './StatusBar.js';
 
 export function App() {
   const {
-    messages, sendMessage, connected, streaming, error, setError,
-    clearMessages, settings, updateSettings,
-    sessions, currentSessionId, currentSession, createSession, switchSession, deleteSession, renameSession, tokenUsage, cost,
+    messages,
+    sendMessage,
+    connected,
+    streaming,
+    error,
+    setError,
+    clearMessages,
+    settings,
+    updateSettings,
+    sessions,
+    currentSessionId,
+    currentSession,
+    createSession,
+    switchSession,
+    deleteSession,
+    renameSession,
+    tokenUsage,
+    cost,
   } = useAgent();
   const { providers, loading: modelsLoading } = useModels();
   const [mode, setMode] = useState<'chat' | 'settings'>('chat');
@@ -30,7 +45,9 @@ export function App() {
   if (mode === 'settings') {
     if (modelsLoading) {
       return (
-        <Box padding={1}><Text>正在获取模型列表...</Text></Box>
+        <Box padding={1}>
+          <Text>正在获取模型列表...</Text>
+        </Box>
       );
     }
     return (
@@ -53,9 +70,12 @@ export function App() {
       setError,
       sessions: {
         list: () => {
-          const all = sessions.map(s =>
-            `${s.id === currentSessionId ? '→' : ' '} ${s.id}: ${s.title} — ${s.messageCount}条, ${s.tokenUsage.input}→${s.tokenUsage.output}`
-          ).join('\n');
+          const all = sessions
+            .map(
+              (s) =>
+                `${s.id === currentSessionId ? '→' : ' '} ${s.id}: ${s.title} — ${s.messageCount}条, ${s.tokenUsage.input}→${s.tokenUsage.output}`,
+            )
+            .join('\n');
           return `会话列表:\n${all}\n\n使用 /session <id> 切换`;
         },
         create: () => createSession(),
@@ -74,7 +94,7 @@ export function App() {
         list: () => {
           const profiles = listProfiles();
           if (profiles.length === 0) return '(暂无方案)';
-          return profiles.map(n => `  ${n}`).join('\n');
+          return profiles.map((n) => `  ${n}`).join('\n');
         },
         delete: (name) => deleteProfile(name),
       },
@@ -87,9 +107,27 @@ export function App() {
         sessionId: currentSessionId,
       },
       git: {
-        status: () => { try { return execSync('git status --short', { encoding: 'utf-8' }); } catch { return '(不是 Git 仓库)'; } },
-        diff: () => { try { return execSync('git diff', { encoding: 'utf-8', maxBuffer: 1024 * 1024 }); } catch { return '(无变更)'; } },
-        log: (n = 10) => { try { return execSync(`git log --oneline -${n}`, { encoding: 'utf-8' }); } catch { return '(不是 Git 仓库)'; } },
+        status: () => {
+          try {
+            return execSync('git status --short', { encoding: 'utf-8' });
+          } catch {
+            return '(不是 Git 仓库)';
+          }
+        },
+        diff: () => {
+          try {
+            return execSync('git diff', { encoding: 'utf-8', maxBuffer: 1024 * 1024 });
+          } catch {
+            return '(无变更)';
+          }
+        },
+        log: (n = 10) => {
+          try {
+            return execSync(`git log --oneline -${n}`, { encoding: 'utf-8' });
+          } catch {
+            return '(不是 Git 仓库)';
+          }
+        },
       },
     };
     if (executeCommand(text, ctx)) return;
@@ -111,11 +149,16 @@ export function App() {
       </Box>
       <InputBar onSubmit={handleSubmit} />
       <StatusBar
-        connected={connected} streaming={streaming}
-        messageCount={messages.length} provider={settings.provider}
+        connected={connected}
+        streaming={streaming}
+        messageCount={messages.length}
+        provider={settings.provider}
         model={settings.model}
-        tokenUsage={tokenUsage} sessionTitle={currentSession?.title ?? '对话 1'}
-        cost={cost} contextUsed={contextUsed} contextMax={contextMax}
+        tokenUsage={tokenUsage}
+        sessionTitle={currentSession?.title ?? '对话 1'}
+        cost={cost}
+        contextUsed={contextUsed}
+        contextMax={contextMax}
       />
     </Box>
   );

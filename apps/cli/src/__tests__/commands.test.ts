@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { executeCommand } from '../commands.js';
 import type { CommandContext } from '../commands.js';
 
@@ -101,7 +101,16 @@ describe('executeCommand', () => {
   });
 
   it('/find 是 /search 的别名', () => {
-    const ctx = mockCtx({ context: { title: 'test', messageCount: 5, tokenUsage: { input: 10, output: 20 }, provider: 'openai', model: 'gpt-4.1', sessionId: 's1' } });
+    const ctx = mockCtx({
+      context: {
+        title: 'test',
+        messageCount: 5,
+        tokenUsage: { input: 10, output: 20 },
+        provider: 'openai',
+        model: 'gpt-4.1',
+        sessionId: 's1',
+      },
+    });
     executeCommand('/find test', ctx);
     expect(ctx.setError).toHaveBeenCalledWith(expect.stringContaining('搜索功能需要后端支持'));
   });

@@ -13,15 +13,11 @@
  *  5. 策略限制（不可绕过）
  */
 
-import type { PermissionRule, Tool, PermissionResult } from '@rika-agent/shared';
-import type { PermissionState, PermissionDecision } from './types.js';
+import type { PermissionResult, PermissionRule, Tool } from '@rika-agent/shared';
+import type { PermissionDecision, PermissionState } from './types.js';
 
 export function createPermissionEngine() {
-  async function evaluate(
-    tool: Tool,
-    input: unknown,
-    state: PermissionState
-  ): Promise<PermissionDecision> {
+  async function evaluate(tool: Tool, input: unknown, state: PermissionState): Promise<PermissionDecision> {
     // 步骤 1：工具自身的权限检查
     const toolOpinion = tool.checkPermissions?.(input, { mode: state.mode, rules: state.rules });
     if (toolOpinion && toolOpinion.type !== 'passthrough') {
@@ -32,7 +28,8 @@ export function createPermissionEngine() {
     for (const rule of state.rules) {
       if (!matchesRule(rule, tool.name, input)) continue;
       if (rule.effect === 'deny') return { allowed: false, reason: `Denied by rule: ${rule.id}`, mode: state.mode };
-      if (rule.effect === 'ask') return { allowed: true, reason: `Ask permission for rule: ${rule.id}`, mode: state.mode };
+      if (rule.effect === 'ask')
+        return { allowed: true, reason: `Ask permission for rule: ${rule.id}`, mode: state.mode };
       if (rule.effect === 'allow') break; // 允许规则优先级最低
     }
 

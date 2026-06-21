@@ -5,8 +5,8 @@
  * 并转换为 {@link AgentConfig} 供 Agent 引擎使用。
  */
 
-import dotenv from 'dotenv';
 import type { AgentConfig, EnvConfig } from '@rika-agent/shared';
+import dotenv from 'dotenv';
 
 /**
  * 运行时配置，直接从环境变量映射而来。
@@ -53,7 +53,7 @@ export function loadConfig(): RuntimeConfig {
     deepseekBaseUrl: env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com',
     defaultProvider: env.DEFAULT_PROVIDER || 'deepseek',
     defaultModel: env.DEFAULT_MODEL || 'deepseek-v4-flash',
-    port: parseInt(env.PORT || '3000', 10),
+    port: Number.parseInt(env.PORT || '3000', 10),
   };
 }
 
@@ -65,10 +65,7 @@ export function loadConfig(): RuntimeConfig {
  *
  * @throws 当所选提供商的 API 密钥未配置时
  */
-export function createAgentConfig(
-  runtime: RuntimeConfig,
-  overrides?: Partial<AgentConfig>,
-): AgentConfig {
+export function createAgentConfig(runtime: RuntimeConfig, overrides?: Partial<AgentConfig>): AgentConfig {
   const provider = overrides?.provider || runtime.defaultProvider;
   const apiKey =
     overrides?.apiKey ||
@@ -91,9 +88,7 @@ export function createAgentConfig(
 
   if (!apiKey) {
     const keyName = `${provider.toUpperCase()}_API_KEY`;
-    throw new Error(
-      `缺少提供商 "${provider}" 的 API 密钥。请在 .env 文件中设置 ${keyName}`,
-    );
+    throw new Error(`缺少提供商 "${provider}" 的 API 密钥。请在 .env 文件中设置 ${keyName}`);
   }
 
   return {
@@ -102,9 +97,7 @@ export function createAgentConfig(
     apiKey,
     baseUrl,
     maxTokens: overrides?.maxTokens || 4096,
-    systemPrompt:
-      overrides?.systemPrompt ||
-      '你是一个有用的 AI 编程助手。你可以使用工具来读取文件、执行命令等。',
+    systemPrompt: overrides?.systemPrompt || '你是一个有用的 AI 编程助手。你可以使用工具来读取文件、执行命令等。',
     temperature: overrides?.temperature ?? 0.7,
     reasoningDepth: overrides?.reasoningDepth,
   };

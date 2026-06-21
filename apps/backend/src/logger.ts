@@ -7,7 +7,7 @@ const LEVELS: Record<LogLevel, number> = {
   error: 3,
 };
 
-const level = (process.env['LOG_LEVEL'] ?? 'info') as LogLevel;
+const level = (process.env.LOG_LEVEL ?? 'info') as LogLevel;
 
 function shouldLog(lvl: LogLevel): boolean {
   return LEVELS[lvl] >= (LEVELS[level] ?? 1);

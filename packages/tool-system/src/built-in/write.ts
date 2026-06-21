@@ -1,7 +1,7 @@
-import { z } from 'zod';
-import { writeFile, mkdir } from 'fs/promises';
-import { dirname } from 'path';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import type { Tool, ToolContext } from '@rika-agent/shared';
+import { z } from 'zod';
 
 const WriteParams = z.object({
   path: z.string().describe('文件路径'),
@@ -23,8 +23,7 @@ export function createWriteTool(): Tool {
         await writeFile(path, content, 'utf-8');
         return `已写入 ${path} (${content.length} 字符)`;
       } catch (err: unknown) {
-        const message =
-          err instanceof Error ? err.message : String(err);
+        const message = err instanceof Error ? err.message : String(err);
         return `写入失败: ${message}`;
       }
     },

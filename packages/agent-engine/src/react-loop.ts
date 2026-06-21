@@ -11,17 +11,11 @@
 
 import { randomUUID } from 'node:crypto';
 
+import type { AgentEvent, AgentTerminal, Message } from '@rika-agent/shared';
 import { createProvider } from './providers/index.js';
 import type { AgentParams } from './types.js';
-import type {
-  AgentEvent,
-  AgentTerminal,
-  Message,
-} from '@rika-agent/shared';
 
-export async function* createAgentLoop(
-  params: AgentParams,
-): AsyncGenerator<AgentEvent, AgentTerminal, void> {
+export async function* createAgentLoop(params: AgentParams): AsyncGenerator<AgentEvent, AgentTerminal, void> {
   const { config, tools, initialMessages, signal } = params;
   let turnCount = 0;
   let retryCount = 0;
@@ -82,7 +76,15 @@ export async function* createAgentLoop(
     // 步骤 4: 根据 finishReason 分支处理
     switch (response.finishReason) {
       case 'stop': {
-        yield { type: 'done', content: response.content, usage: { inputTokens: totalInputTokens, outputTokens: totalOutputTokens, totalTokens: totalInputTokens + totalOutputTokens } };
+        yield {
+          type: 'done',
+          content: response.content,
+          usage: {
+            inputTokens: totalInputTokens,
+            outputTokens: totalOutputTokens,
+            totalTokens: totalInputTokens + totalOutputTokens,
+          },
+        };
         return { reason: 'completed', content: response.content };
       }
       case 'tool_use':
@@ -106,7 +108,15 @@ export async function* createAgentLoop(
     const toolCalls = response.toolCalls ?? [];
     if (toolCalls.length === 0) {
       // finishReason 为 tool_use 但无工具调用 → 视为完成
-      yield { type: 'done', content: response.content, usage: { inputTokens: totalInputTokens, outputTokens: totalOutputTokens, totalTokens: totalInputTokens + totalOutputTokens } };
+      yield {
+        type: 'done',
+        content: response.content,
+        usage: {
+          inputTokens: totalInputTokens,
+          outputTokens: totalOutputTokens,
+          totalTokens: totalInputTokens + totalOutputTokens,
+        },
+      };
       return { reason: 'completed', content: response.content };
     }
 

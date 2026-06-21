@@ -1,5 +1,5 @@
-import React from 'react';
 import { Box, Text } from 'ink';
+import React from 'react';
 
 interface DiffViewerProps {
   content: string;
@@ -20,18 +20,38 @@ export function DiffViewer({ content, maxLines = 30 }: DiffViewerProps) {
     <Box flexDirection="column" borderStyle="round" borderColor="yellow" paddingX={1}>
       {lines.map((line, i) => {
         if (line.startsWith('+') && !line.startsWith('+++')) {
-          return <Text key={i} color="green">{line}</Text>;
+          return (
+            <Text key={i} color="green">
+              {line}
+            </Text>
+          );
         }
         if (line.startsWith('-') && !line.startsWith('---')) {
-          return <Text key={i} color="red">{line}</Text>;
+          return (
+            <Text key={i} color="red">
+              {line}
+            </Text>
+          );
         }
         if (line.startsWith('@@')) {
-          return <Text key={i} color="cyan">{line}</Text>;
+          return (
+            <Text key={i} color="cyan">
+              {line}
+            </Text>
+          );
         }
         if (line.startsWith('diff --git')) {
-          return <Text key={i} bold color="yellow">{line}</Text>;
+          return (
+            <Text key={i} bold color="yellow">
+              {line}
+            </Text>
+          );
         }
-        return <Text key={i} dimColor>{line}</Text>;
+        return (
+          <Text key={i} dimColor>
+            {line}
+          </Text>
+        );
       })}
       {truncated && <Text dimColor>... (截断, 共 {totalLines} 行)</Text>}
     </Box>

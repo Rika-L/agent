@@ -1,6 +1,6 @@
-import { z } from 'zod';
-import { readFile } from 'fs/promises';
+import { readFile } from 'node:fs/promises';
 import type { Tool, ToolContext } from '@rika-agent/shared';
+import { z } from 'zod';
 
 const ReadParams = z.object({
   path: z.string().describe('文件路径'),
@@ -21,10 +21,7 @@ export function createReadTool(): Tool {
       const { path, encoding, offset, limit } = ReadParams.parse(input);
       try {
         const buffer = await readFile(path);
-        let content =
-          encoding === 'base64'
-            ? buffer.toString('base64')
-            : buffer.toString('utf-8');
+        let content = encoding === 'base64' ? buffer.toString('base64') : buffer.toString('utf-8');
 
         if (offset !== undefined || limit !== undefined) {
           const lines = content.split('\n');

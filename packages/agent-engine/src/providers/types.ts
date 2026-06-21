@@ -44,9 +44,5 @@ export interface LLMProvider {
    * @param tools - 可用工具列表
    * @param config - Provider 配置
    */
-  generate(
-    messages: Message[],
-    tools: Tool[],
-    config: ProviderConfig,
-  ): Promise<LLMResponse>;
+  generate(messages: Message[], tools: Tool[], config: ProviderConfig): Promise<LLMResponse>;
 }

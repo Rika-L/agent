@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @rika-agent/agent-engine test
+      - run: pnpm --filter @rika-agent/tool-system test
+      - run: pnpm --filter @rika-agent/backend test
+      - run: pnpm --filter @rika-agent/cli test

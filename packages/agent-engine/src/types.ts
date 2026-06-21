@@ -1,10 +1,4 @@
-import type {
-  AgentConfig,
-  AgentState,
-  AgentEvent,
-  AgentTerminal,
-  Tool,
-} from '@rika-agent/shared';
+import type { AgentConfig, AgentEvent, AgentState, AgentTerminal, Tool } from '@rika-agent/shared';
 
 export interface AgentParams {
   config: AgentConfig;

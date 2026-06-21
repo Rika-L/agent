@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { AgentSettings } from '../hooks/useAgent.js';
@@ -31,7 +31,7 @@ export function saveSettings(settings: Partial<AgentSettings>): void {
     mkdirSync(SETTINGS_DIR, { recursive: true });
     const existing = loadSettings();
     const merged = { ...existing, ...settings };
-    writeFileSync(SETTINGS_PATH, JSON.stringify(merged, null, 2) + '\n');
+    writeFileSync(SETTINGS_PATH, `${JSON.stringify(merged, null, 2)}\n`);
   } catch {
     // 写入失败时静默忽略
   }

@@ -5,11 +5,11 @@
  * POST /interrupt — 中断当前生成
  */
 
+import type { AgentEvent, AgentTerminal } from '@rika-agent/shared';
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
-import type { AgentEvent, AgentTerminal } from '@rika-agent/shared';
-import { createAgentService } from '../services/agent-service.js';
 import { loadConfig } from '../config.js';
+import { createAgentService } from '../services/agent-service.js';
 
 export const agentRoutes = new Hono();
 const agentService = createAgentService();

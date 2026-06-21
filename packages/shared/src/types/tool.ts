@@ -25,10 +25,7 @@ export interface Tool<TInput = unknown, TOutput = unknown> {
   validateInput?(input: unknown): ValidationResult;
 
   /** 工具级权限检查 */
-  checkPermissions?(
-    input: TInput,
-    context: PermissionContext
-  ): PermissionResult;
+  checkPermissions?(input: TInput, context: PermissionContext): PermissionResult;
 
   /** 检查输入是否具有破坏性 */
   isDestructive?(input: TInput): boolean;
@@ -66,13 +63,7 @@ export type PermissionResult =
   | { type: 'ask'; message: string }
   | { type: 'passthrough' };
 
-export type PermissionMode =
-  | 'default'
-  | 'acceptEdits'
-  | 'plan'
-  | 'auto'
-  | 'dontAsk'
-  | 'bypassPermissions';
+export type PermissionMode = 'default' | 'acceptEdits' | 'plan' | 'auto' | 'dontAsk' | 'bypassPermissions';
 
 export interface PermissionRule {
   id: string;

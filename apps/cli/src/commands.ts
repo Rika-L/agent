@@ -47,7 +47,8 @@ export interface CommandSpec {
 
 export const COMMANDS: CommandSpec[] = [
   {
-    name: 'help', aliases: ['h'],
+    name: 'help',
+    aliases: ['h'],
     description: '显示所有可用命令',
     usage: '/help',
     run: (_args, ctx) => {
@@ -70,7 +71,7 @@ export const COMMANDS: CommandSpec[] = [
       for (const [group, cmds] of groups) {
         lines.push(`── ${group} ──`);
         for (const c of cmds) {
-          const aliases = c.aliases.length ? ` (${c.aliases.map(a => '/' + a).join(', ')})` : '';
+          const aliases = c.aliases.length ? ` (${c.aliases.map((a) => `/${a}`).join(', ')})` : '';
           lines.push(`  /${c.name}${aliases}  ${c.description}`);
         }
       }
@@ -78,13 +79,15 @@ export const COMMANDS: CommandSpec[] = [
     },
   },
   {
-    name: 'settings', aliases: [],
+    name: 'settings',
+    aliases: [],
     description: '打开设置面板',
     usage: '/settings',
     run: (_args, ctx) => ctx.setMode('settings'),
   },
   {
-    name: 'model', aliases: [],
+    name: 'model',
+    aliases: [],
     description: '切换模型，如 /model deepseek-v4-flash',
     usage: '/model <模型名>',
     run: (args, ctx) => {
@@ -97,7 +100,8 @@ export const COMMANDS: CommandSpec[] = [
     },
   },
   {
-    name: 'provider', aliases: [],
+    name: 'provider',
+    aliases: [],
     description: '切换 AI 提供商，如 /provider deepseek',
     usage: '/provider <提供商名>',
     run: (args, ctx) => {
@@ -110,17 +114,22 @@ export const COMMANDS: CommandSpec[] = [
     },
   },
   {
-    name: 'key', aliases: [],
+    name: 'key',
+    aliases: [],
     description: '设置 API 密钥',
     usage: '/key <API密钥>',
     run: (args, ctx) => {
-      if (!args[0]) { ctx.setError('请指定 API 密钥'); return; }
+      if (!args[0]) {
+        ctx.setError('请指定 API 密钥');
+        return;
+      }
       ctx.updateSettings({ apiKey: args[0] });
       ctx.setError('✓ API 密钥已设置');
     },
   },
   {
-    name: 'reasoning', aliases: [],
+    name: 'reasoning',
+    aliases: [],
     description: '设置推理深度 (0-4): 关闭/低/中/高/深度思考',
     usage: '/reasoning <0-4>',
     run: (args, ctx) => {
@@ -130,8 +139,8 @@ export const COMMANDS: CommandSpec[] = [
         ctx.setError(`当前推理深度: ${current} (${labels[current]})`);
         return;
       }
-      const n = parseInt(args[0], 10);
-      if (isNaN(n) || n < 0 || n > 4) {
+      const n = Number.parseInt(args[0], 10);
+      if (Number.isNaN(n) || n < 0 || n > 4) {
         ctx.setError('推理深度需为 0-4: 0=关闭 1=低 2=中 3=高 4=深度思考');
         return;
       }
@@ -140,74 +149,114 @@ export const COMMANDS: CommandSpec[] = [
     },
   },
   {
-    name: 'search', aliases: ['find'],
+    name: 'search',
+    aliases: ['find'],
     description: '搜索当前会话消息内容',
     usage: '/search <关键词>',
     run: (args, ctx) => {
-      if (!args[0]) { ctx.setError('请指定搜索关键词'); return; }
-      if (!ctx.context) { ctx.setError('搜索不可用'); return; }
+      if (!args[0]) {
+        ctx.setError('请指定搜索关键词');
+        return;
+      }
+      if (!ctx.context) {
+        ctx.setError('搜索不可用');
+        return;
+      }
       ctx.setError(`搜索功能需要后端支持。关键词: ${args.join(' ')}`);
     },
   },
   {
-    name: 'clear', aliases: [],
+    name: 'clear',
+    aliases: [],
     description: '清空当前对话',
     usage: '/clear',
     run: (_args, ctx) => ctx.clearMessages(),
   },
   {
-    name: 'sessions', aliases: ['ls'],
+    name: 'sessions',
+    aliases: ['ls'],
     description: '列出所有会话',
     usage: '/sessions',
     run: (_args, ctx) => {
-      if (!ctx.sessions) { ctx.setError('会话管理不可用'); return; }
+      if (!ctx.sessions) {
+        ctx.setError('会话管理不可用');
+        return;
+      }
       ctx.setError(ctx.sessions.list());
     },
   },
   {
-    name: 'history', aliases: ['hist'],
+    name: 'history',
+    aliases: ['hist'],
     description: '浏览历史会话列表',
     usage: '/history',
     run: (_args, ctx) => {
-      if (!ctx.sessions) { ctx.setError('会话管理不可用'); return; }
+      if (!ctx.sessions) {
+        ctx.setError('会话管理不可用');
+        return;
+      }
       ctx.setError(ctx.sessions.list());
     },
   },
   {
-    name: 'session', aliases: [],
+    name: 'session',
+    aliases: [],
     description: '查看当前会话信息，或新建/切换会话',
     usage: '/session | /session new | /session <id>',
     run: (args, ctx) => {
       if (!args[0]) {
-        if (!ctx.context) { ctx.setError('会话信息不可用'); return; }
+        if (!ctx.context) {
+          ctx.setError('会话信息不可用');
+          return;
+        }
         const c = ctx.context;
-        ctx.setError(`📋 当前会话: ${c.title} (${c.sessionId})\n📝 ${c.messageCount} 条消息\n⚡ ${c.tokenUsage.input}→${c.tokenUsage.output}\n🔤 ${c.provider} · 🤖 ${c.model}`);
+        ctx.setError(
+          `📋 当前会话: ${c.title} (${c.sessionId})\n📝 ${c.messageCount} 条消息\n⚡ ${c.tokenUsage.input}→${c.tokenUsage.output}\n🔤 ${c.provider} · 🤖 ${c.model}`,
+        );
         return;
       }
-      if (!ctx.sessions) { ctx.setError('会话管理不可用'); return; }
-      if (args[0] === 'new') { ctx.sessions.create(); ctx.setError('✓ 已创建新会话'); return; }
+      if (!ctx.sessions) {
+        ctx.setError('会话管理不可用');
+        return;
+      }
+      if (args[0] === 'new') {
+        ctx.sessions.create();
+        ctx.setError('✓ 已创建新会话');
+        return;
+      }
       ctx.sessions.switchTo(args[0]);
       ctx.setError(`✓ 已切换到会话: ${args[0]}`);
     },
   },
   {
-    name: 'rename', aliases: ['rn'],
+    name: 'rename',
+    aliases: ['rn'],
     description: '重命名当前会话',
     usage: '/rename <新名称>',
     run: (args, ctx) => {
-      if (!args[0]) { ctx.setError('请指定新名称'); return; }
-      if (!ctx.renameSession) { ctx.setError('重命名不可用'); return; }
+      if (!args[0]) {
+        ctx.setError('请指定新名称');
+        return;
+      }
+      if (!ctx.renameSession) {
+        ctx.setError('重命名不可用');
+        return;
+      }
       ctx.renameSession(args.join(' '));
       ctx.setError(`✓ 已重命名为: ${args.join(' ')}`);
     },
   },
   {
-    name: 'mcp', aliases: [],
+    name: 'mcp',
+    aliases: [],
     description: '管理 MCP 服务器',
     usage: '/mcp list',
     run: (args, ctx) => {
       if (args[0] === 'list') {
-        if (!ctx.mcp) { ctx.setError('MCP 不可用'); return; }
+        if (!ctx.mcp) {
+          ctx.setError('MCP 不可用');
+          return;
+        }
         ctx.setError(ctx.mcp.list());
         return;
       }
@@ -215,69 +264,100 @@ export const COMMANDS: CommandSpec[] = [
     },
   },
   {
-    name: 'context', aliases: ['info'],
+    name: 'context',
+    aliases: ['info'],
     description: '查看当前会话上下文信息',
     usage: '/context',
     run: (_args, ctx) => {
-      if (!ctx.context) { ctx.setError('上下文信息不可用'); return; }
+      if (!ctx.context) {
+        ctx.setError('上下文信息不可用');
+        return;
+      }
       const c = ctx.context;
-      ctx.setError([
-        `会话: ${c.title} (${c.sessionId})`,
-        `消息数: ${c.messageCount}`,
-        `Token: ${c.tokenUsage.input} in / ${c.tokenUsage.output} out`,
-        `提供商: ${c.provider}`,
-        `模型: ${c.model}`,
-      ].join('\n'));
+      ctx.setError(
+        [
+          `会话: ${c.title} (${c.sessionId})`,
+          `消息数: ${c.messageCount}`,
+          `Token: ${c.tokenUsage.input} in / ${c.tokenUsage.output} out`,
+          `提供商: ${c.provider}`,
+          `模型: ${c.model}`,
+        ].join('\n'),
+      );
     },
   },
   {
-    name: 'status', aliases: ['st'],
+    name: 'status',
+    aliases: ['st'],
     description: '显示 Git 工作区状态',
     usage: '/status',
     run: (_args, ctx) => {
-      if (!ctx.git) { ctx.setError('Git 不可用'); return; }
+      if (!ctx.git) {
+        ctx.setError('Git 不可用');
+        return;
+      }
       ctx.setError(ctx.git.status());
     },
   },
   {
-    name: 'diff', aliases: [],
+    name: 'diff',
+    aliases: [],
     description: '显示 Git 未暂存的变更',
     usage: '/diff',
     run: (_args, ctx) => {
-      if (!ctx.git) { ctx.setError('Git 不可用'); return; }
+      if (!ctx.git) {
+        ctx.setError('Git 不可用');
+        return;
+      }
       ctx.setError(ctx.git.diff());
     },
   },
   {
-    name: 'log', aliases: [],
+    name: 'log',
+    aliases: [],
     description: '显示 Git 提交历史 (默认 10 条)',
     usage: '/log [条数]',
     run: (args, ctx) => {
-      if (!ctx.git) { ctx.setError('Git 不可用'); return; }
-      const n = parseInt(args[0] ?? '', 10) || 10;
+      if (!ctx.git) {
+        ctx.setError('Git 不可用');
+        return;
+      }
+      const n = Number.parseInt(args[0] ?? '', 10) || 10;
       ctx.setError(ctx.git.log(n));
     },
   },
   {
-    name: 'profile', aliases: ['prof'],
+    name: 'profile',
+    aliases: ['prof'],
     description: '管理配置方案: save <名> / load <名> / list / delete <名>',
     usage: '/profile save|load|list|delete [名称]',
     run: (args, ctx) => {
-      if (!ctx.profiles) { ctx.setError('配置管理不可用'); return; }
+      if (!ctx.profiles) {
+        ctx.setError('配置管理不可用');
+        return;
+      }
       const cmd = args[0];
       const name = args.slice(1).join(' ');
       if (cmd === 'save') {
-        if (!name) { ctx.setError('请指定方案名称'); return; }
+        if (!name) {
+          ctx.setError('请指定方案名称');
+          return;
+        }
         ctx.profiles.save(name);
         ctx.setError(`✓ 方案已保存: ${name}`);
       } else if (cmd === 'load') {
-        if (!name) { ctx.setError('请指定方案名称'); return; }
+        if (!name) {
+          ctx.setError('请指定方案名称');
+          return;
+        }
         ctx.profiles.load(name);
         ctx.setError(`✓ 方案已加载: ${name}`);
       } else if (cmd === 'list' || !cmd) {
         ctx.setError(ctx.profiles.list());
       } else if (cmd === 'delete') {
-        if (!name) { ctx.setError('请指定方案名称'); return; }
+        if (!name) {
+          ctx.setError('请指定方案名称');
+          return;
+        }
         ctx.profiles.delete(name);
         ctx.setError(`✓ 方案已删除: ${name}`);
       } else {
@@ -286,7 +366,8 @@ export const COMMANDS: CommandSpec[] = [
     },
   },
   {
-    name: 'exit', aliases: ['quit'],
+    name: 'exit',
+    aliases: ['quit'],
     description: '退出 rika-agent',
     usage: '/exit',
     run: (_args, ctx) => ctx.exit(),
@@ -300,7 +381,7 @@ export function executeCommand(text: string, ctx: CommandContext): boolean {
   const cmdName = parts[0]?.toLowerCase() ?? '';
   const args = parts.slice(1);
 
-  const cmd = COMMANDS.find(c => c.name === cmdName || c.aliases.includes(cmdName));
+  const cmd = COMMANDS.find((c) => c.name === cmdName || c.aliases.includes(cmdName));
   if (!cmd) {
     ctx.setError(`未知命令: /${cmdName}。输入 /help 查看可用命令`);
     return true;

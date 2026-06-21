@@ -5,9 +5,9 @@
  * Fail-Closed: 未知 provider 抛出错误而非返回 null。
  */
 
-import type { LLMProvider } from './types.js';
 import { createAnthropicProvider } from './anthropic.js';
 import { createOpenAIProvider } from './openai.js';
+import type { LLMProvider } from './types.js';
 
 export type { LLMProvider, LLMResponse, ProviderConfig } from './types.js';
 export { createAnthropicProvider } from './anthropic.js';

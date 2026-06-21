@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createMockTool, createMockMessage, createToolCall } from '../test-utils.js';
+import { createMockMessage, createMockTool, createToolCall } from '../test-utils.js';
 
 describe('createMockTool', () => {
   it('should create a tool with default values', () => {

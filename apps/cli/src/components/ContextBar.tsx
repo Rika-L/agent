@@ -1,5 +1,5 @@
-import React from 'react';
 import { Box, Text } from 'ink';
+import React from 'react';
 
 interface ContextBarProps {
   /** 估算的已用 token (输入+输出) */
@@ -24,7 +24,10 @@ export function ContextBar({ usedTokens, maxTokens }: ContextBarProps) {
       <Text>
         <Text color={color}>{'█'.repeat(filled)}</Text>
         <Text dimColor>{'░'.repeat(empty)}</Text>
-        <Text> {pct}% ({usedTokens.toLocaleString()}/{maxTokens.toLocaleString()})</Text>
+        <Text>
+          {' '}
+          {pct}% ({usedTokens.toLocaleString()}/{maxTokens.toLocaleString()})
+        </Text>
       </Text>
     </Box>
   );

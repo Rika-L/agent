@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ToolContext } from '@rika-agent/shared';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createWriteTool } from '../write.js';
 
 const mockContext: ToolContext = {
@@ -59,7 +59,7 @@ describe('write tool', () => {
 
   describe('execute', () => {
     async function getMockFs() {
-      const mod = await import('fs/promises');
+      const mod = await import('node:fs/promises');
       return {
         writeFile: vi.mocked(mod.writeFile),
         mkdir: vi.mocked(mod.mkdir),
@@ -71,19 +71,12 @@ describe('write tool', () => {
       mkdir.mockResolvedValue(undefined);
       writeFile.mockResolvedValue(undefined);
 
-      const result = await tool.execute(
-        { path: '/tmp/nested/dir/file.txt', content: 'content' },
-        mockContext,
-      );
+      const result = await tool.execute({ path: '/tmp/nested/dir/file.txt', content: 'content' }, mockContext);
 
       expect(mkdir).toHaveBeenCalledWith('/tmp/nested/dir', {
         recursive: true,
       });
-      expect(writeFile).toHaveBeenCalledWith(
-        '/tmp/nested/dir/file.txt',
-        'content',
-        'utf-8',
-      );
+      expect(writeFile).toHaveBeenCalledWith('/tmp/nested/dir/file.txt', 'content', 'utf-8');
       expect(result).toBe('已写入 /tmp/nested/dir/file.txt (7 字符)');
     });
 
@@ -91,10 +84,7 @@ describe('write tool', () => {
       const { mkdir, writeFile } = await getMockFs();
       mkdir.mockRejectedValue(new Error('permission denied'));
 
-      const result = await tool.execute(
-        { path: '/root/file.txt', content: 'data' },
-        mockContext,
-      );
+      const result = await tool.execute({ path: '/root/file.txt', content: 'data' }, mockContext);
       expect(result).toBe('写入失败: permission denied');
       expect(writeFile).not.toHaveBeenCalled();
     });
@@ -104,10 +94,7 @@ describe('write tool', () => {
       mkdir.mockResolvedValue(undefined);
       writeFile.mockRejectedValue(new Error('disk full'));
 
-      const result = await tool.execute(
-        { path: '/tmp/file.txt', content: 'data' },
-        mockContext,
-      );
+      const result = await tool.execute({ path: '/tmp/file.txt', content: 'data' }, mockContext);
       expect(result).toBe('写入失败: disk full');
     });
   });

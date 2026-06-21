@@ -8,12 +8,12 @@
 import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { loadConfig } from './config.js';
 import { logger } from './logger.js';
 import { errorMiddleware } from './middleware/error.js';
 import { agentRoutes } from './routes/agent.js';
 import { healthRoutes } from './routes/health.js';
 import { modelsRoute } from './routes/models.js';
-import { loadConfig } from './config.js';
 
 const app = new Hono();
 
