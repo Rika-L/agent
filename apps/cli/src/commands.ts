@@ -20,6 +20,11 @@ export interface CommandContext {
     model: string;
     sessionId: string;
   };
+  git?: {
+    status: () => string;
+    diff: () => string;
+    log: (n?: number) => string;
+  };
 }
 
 export interface CommandSpec {
@@ -134,6 +139,34 @@ export const COMMANDS: CommandSpec[] = [
         `提供商: ${c.provider}`,
         `模型: ${c.model}`,
       ].join('\n'));
+    },
+  },
+  {
+    name: 'status', aliases: ['st'],
+    description: '显示 Git 工作区状态',
+    usage: '/status',
+    run: (_args, ctx) => {
+      if (!ctx.git) { ctx.setError('Git 不可用'); return; }
+      ctx.setError(ctx.git.status());
+    },
+  },
+  {
+    name: 'diff', aliases: [],
+    description: '显示 Git 未暂存的变更',
+    usage: '/diff',
+    run: (_args, ctx) => {
+      if (!ctx.git) { ctx.setError('Git 不可用'); return; }
+      ctx.setError(ctx.git.diff());
+    },
+  },
+  {
+    name: 'log', aliases: [],
+    description: '显示 Git 提交历史 (默认 10 条)',
+    usage: '/log [条数]',
+    run: (args, ctx) => {
+      if (!ctx.git) { ctx.setError('Git 不可用'); return; }
+      const n = parseInt(args[0] ?? '', 10) || 10;
+      ctx.setError(ctx.git.log(n));
     },
   },
   {

@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import type { Session } from '@rika-agent/shared';
+import { loadSessions, saveSessions } from '../lib/session-store.js';
 
 export interface UseSessionsReturn {
   sessions: Session[];
@@ -21,21 +22,36 @@ export interface UseSessionsReturn {
  * 所有方法都用 useCallback 包装，引用稳定。
  */
 export function useSessions(): UseSessionsReturn {
-  const [sessions, setSessions] = useState<Session[]>(() => [
-    {
-      id: 'session_1',
-      title: '对话 1',
-      messageCount: 0,
-      tokenUsage: { input: 0, output: 0 },
-      createdAt: new Date(),
-    },
-  ]);
-  const [currentSessionId, setCurrentSessionId] = useState('session_1');
+  const [sessions, setSessions] = useState<Session[]>(() => {
+    const loaded = loadSessions();
+    if (loaded.length === 0) {
+      return [{
+        id: 'session_1',
+        title: '对话 1',
+        messageCount: 0,
+        tokenUsage: { input: 0, output: 0 },
+        createdAt: new Date(),
+      }];
+    }
+    return loaded;
+  });
+  const [currentSessionId, setCurrentSessionId] = useState(
+    sessions.length > 0 ? sessions[0]!.id : 'session_1',
+  );
+
+  /** 持久化包装器 — 每次 state 变更同步写入磁盘 */
+  const persist = useCallback((next: Session[] | ((prev: Session[]) => Session[])) => {
+    setSessions(prev => {
+      const updated = typeof next === 'function' ? (next as (prev: Session[]) => Session[])(prev) : next;
+      saveSessions(updated);
+      return updated;
+    });
+  }, []);
 
   /** 创建新会话，标题编号基于当前数量自动递增，创建后切换到新会话 */
   const createSession = useCallback(() => {
     const id = `session_${Date.now()}`;
-    setSessions(prev => {
+    persist(prev => {
       const newSession: Session = {
         id,
         title: `对话 ${prev.length + 1}`,
@@ -47,17 +63,17 @@ export function useSessions(): UseSessionsReturn {
     });
     setCurrentSessionId(id);
     return id;
-  }, []);
+  }, [persist]);
 
   /** 切换到指定会话。ID 不存在则不操作 */
   const switchSession = useCallback((id: string) => {
-    setSessions(prev => {
+    persist(prev => {
       if (prev.some(s => s.id === id)) {
         setCurrentSessionId(id);
       }
       return prev;
     });
-  }, []);
+  }, [persist]);
 
   /**
    * 删除会话。
@@ -66,7 +82,7 @@ export function useSessions(): UseSessionsReturn {
    */
   const deleteSession = useCallback((id: string) => {
     const isDeletingCurrent = id === currentSessionId;
-    setSessions(prev => {
+    persist(prev => {
       // ID 不存在则不操作
       if (!prev.some(s => s.id === id)) {
         return prev;
@@ -89,40 +105,40 @@ export function useSessions(): UseSessionsReturn {
       }
       return filtered;
     });
-  }, [currentSessionId]);
+  }, [currentSessionId, persist]);
 
   /** 重命名会话标题 */
   const renameSession = useCallback((id: string, title: string) => {
-    setSessions(prev =>
+    persist(prev =>
       prev.map(s => (s.id === id ? { ...s, title } : s)),
     );
-  }, []);
+  }, [persist]);
 
   /** 设置会话 token 用量（后端提供累计值，直接覆盖而非累加） */
   const updateSessionTokens = useCallback((
     id: string,
     usage: { input: number; output: number },
   ) => {
-    setSessions(prev =>
+    persist(prev =>
       prev.map(s => (s.id === id ? { ...s, tokenUsage: usage } : s)),
     );
-  }, []);
+  }, [persist]);
 
   /** 递增会话消息计数 */
   const incrementMessageCount = useCallback((id: string) => {
-    setSessions(prev =>
+    persist(prev =>
       prev.map(s =>
         s.id === id ? { ...s, messageCount: s.messageCount + 1 } : s,
       ),
     );
-  }, []);
+  }, [persist]);
 
   /** 直接设置会话消息数（用于同步 messages.length） */
   const updateSessionMessageCount = useCallback((id: string, count: number) => {
-    setSessions(prev =>
+    persist(prev =>
       prev.map(s => (s.id === id ? { ...s, messageCount: count } : s)),
     );
-  }, []);
+  }, [persist]);
 
   return {
     sessions,

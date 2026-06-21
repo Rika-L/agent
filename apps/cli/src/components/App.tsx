@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Box, Text, useInput } from 'ink';
+import { execSync } from 'node:child_process';
 import { ChatPanel } from './ChatPanel.js';
 import { InputBar } from './InputBar.js';
 import { StatusBar } from './StatusBar.js';
@@ -13,7 +14,7 @@ export function App() {
   const {
     messages, sendMessage, connected, streaming, error, setError,
     clearMessages, settings, updateSettings,
-    sessions, currentSessionId, currentSession, createSession, switchSession, deleteSession, tokenUsage,
+    sessions, currentSessionId, currentSession, createSession, switchSession, deleteSession, tokenUsage, cost,
   } = useAgent();
   const { providers, loading: modelsLoading } = useModels();
   const [mode, setMode] = useState<'chat' | 'settings'>('chat');
@@ -61,6 +62,11 @@ export function App() {
         model: settings.model,
         sessionId: currentSessionId,
       },
+      git: {
+        status: () => { try { return execSync('git status --short', { encoding: 'utf-8' }); } catch { return '(不是 Git 仓库)'; } },
+        diff: () => { try { return execSync('git diff', { encoding: 'utf-8', maxBuffer: 1024 * 1024 }); } catch { return '(无变更)'; } },
+        log: (n = 10) => { try { return execSync(`git log --oneline -${n}`, { encoding: 'utf-8' }); } catch { return '(不是 Git 仓库)'; } },
+      },
     };
     if (executeCommand(text, ctx)) return;
     sendMessage(text, settings);
@@ -81,6 +87,7 @@ export function App() {
         connected={connected} streaming={streaming}
         messageCount={messages.length} provider={settings.provider}
         tokenUsage={tokenUsage} sessionTitle={currentSession?.title ?? '对话 1'}
+        cost={cost}
       />
     </Box>
   );

@@ -9,6 +9,7 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import type { ToolCall, ToolResult, AgentEvent, Session } from '@rika-agent/shared';
 import { loadSettings, saveSettings } from '../lib/settings-store.js';
 import { parseSSEStream } from '../lib/sse-parser.js';
+import { estimateCost, formatCost } from '../lib/cost-calc.js';
 import { useSessions } from './useSessions.js';
 
 export interface DisplayMessage {
@@ -45,6 +46,8 @@ export interface UseAgentReturn {
   switchSession: (id: string) => void;
   deleteSession: (id: string) => void;
   tokenUsage: { input: number; output: number };
+  cost: number;
+  costText: string;
 }
 
 let nextMessageId = 1;
@@ -61,6 +64,7 @@ export function useAgent(baseUrl = DEFAULT_BASE_URL): UseAgentReturn {
   const [error, setError] = useState<string | null>(null);
   const [settings, setSettings] = useState<AgentSettings>(() => loadSettings());
   const [tokenUsage, setTokenUsage] = useState<{ input: number; output: number }>({ input: 0, output: 0 });
+  const [cost, setCost] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
 
   const {
@@ -209,6 +213,8 @@ export function useAgent(baseUrl = DEFAULT_BASE_URL): UseAgentReturn {
               const usage = { input: event.usage.inputTokens, output: event.usage.outputTokens };
               setTokenUsage(usage);
               updateSessionTokens(currentSessionId, usage);
+              const c = estimateCost(settings.model, event.usage.inputTokens, event.usage.outputTokens);
+              setCost(prev => prev + c);
             }
             break;
           }
@@ -244,6 +250,7 @@ export function useAgent(baseUrl = DEFAULT_BASE_URL): UseAgentReturn {
     clearMessages: () => {
       setMessages([]);
       setTokenUsage({ input: 0, output: 0 });
+      setCost(0);
     },
     settings,
     updateSettings,
@@ -254,9 +261,12 @@ export function useAgent(baseUrl = DEFAULT_BASE_URL): UseAgentReturn {
       sessionCreate();
       setMessages([]);
       setTokenUsage({ input: 0, output: 0 });
+      setCost(0);
     },
     switchSession,
     deleteSession,
     tokenUsage,
+    cost,
+    costText: formatCost(cost),
   };
 }
