@@ -214,6 +214,7 @@ export function useAgent(baseUrl = DEFAULT_BASE_URL): UseAgentReturn {
           }
         }
       });
+      setStreaming(false); // SSE 流结束（无论是否收到 done 事件）
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {
         // 用户主动中断，不视为错误
