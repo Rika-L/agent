@@ -29,6 +29,12 @@ interface AgentSettings {
   reasoningDepth?: number;
 }
 
+interface ModelProvider {
+  id: string;
+  name: string;
+  models: string[];
+}
+
 // Simple markdown renderer for bold, code, lists
 function renderMarkdown(text: string): React.ReactNode[] {
   if (!text) return [];
@@ -73,11 +79,51 @@ export function App() {
     apiKey: '',
     reasoningDepth: 0,
   });
+  const [modelProviders, setModelProviders] = useState<ModelProvider[]>([]);
+  const [modelsLoading, setModelsLoading] = useState(true);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  useEffect(() => {
+    fetch('/api/v1/models')
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.providers) setModelProviders(data.providers);
+      })
+      .catch(() => {})
+      .finally(() => setModelsLoading(false));
+  }, []);
+
+  // Save settings to localStorage
+  useEffect(() => {
+    localStorage.setItem('rika-settings', JSON.stringify(settings));
+  }, [settings]);
+
+  // Save messages to localStorage
+  useEffect(() => {
+    if (messages.length > 0) {
+      localStorage.setItem('rika-messages', JSON.stringify(messages.slice(-50)));
+    }
+  }, [messages]);
+
+  // Load from localStorage on mount
+  useEffect(() => {
+    const savedSettings = localStorage.getItem('rika-settings');
+    if (savedSettings) {
+      try {
+        setSettings(JSON.parse(savedSettings));
+      } catch {}
+    }
+    const savedMessages = localStorage.getItem('rika-messages');
+    if (savedMessages) {
+      try {
+        setMessages(JSON.parse(savedMessages));
+      } catch {}
+    }
+  }, []);
 
   async function sendMessage() {
     if (!input.trim() || streaming) return;
@@ -162,7 +208,11 @@ export function App() {
             <select
               className="w-full bg-gray-800 rounded-lg px-3 py-2"
               value={settings.provider}
-              onChange={(e) => setSettings((s) => ({ ...s, provider: e.target.value }))}
+              onChange={(e) => {
+                const p = e.target.value;
+                const firstModel = modelProviders.find((mp) => mp.id === p)?.models[0];
+                setSettings((s) => ({ ...s, provider: p, model: firstModel ?? s.model }));
+              }}
             >
               <option value="openai">OpenAI</option>
               <option value="anthropic">Anthropic</option>
@@ -171,11 +221,29 @@ export function App() {
           </div>
           <div>
             <label className="block text-sm opacity-70 mb-1">模型</label>
-            <input
-              className="w-full bg-gray-800 rounded-lg px-3 py-2"
-              value={settings.model}
-              onChange={(e) => setSettings((s) => ({ ...s, model: e.target.value }))}
-            />
+            {modelsLoading ? (
+              <div className="bg-gray-800 rounded-lg px-3 py-2 text-sm opacity-70">加载中...</div>
+            ) : modelProviders.length > 0 ? (
+              <select
+                className="w-full bg-gray-800 rounded-lg px-3 py-2"
+                value={settings.model}
+                onChange={(e) => setSettings((s) => ({ ...s, model: e.target.value }))}
+              >
+                {modelProviders
+                  .find((p) => p.id === settings.provider)
+                  ?.models.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+              </select>
+            ) : (
+              <input
+                className="w-full bg-gray-800 rounded-lg px-3 py-2"
+                value={settings.model}
+                onChange={(e) => setSettings((s) => ({ ...s, model: e.target.value }))}
+              />
+            )}
           </div>
           <div>
             <label className="block text-sm opacity-70 mb-1">API 密钥 (留空使用 .env)</label>
@@ -212,9 +280,20 @@ export function App() {
     <div className="flex flex-col h-screen max-w-3xl mx-auto">
       <header className="border-b border-gray-800 p-4 flex justify-between items-center">
         <h1 className="text-lg font-bold">rika-agent</h1>
-        <button className="text-sm opacity-70 hover:opacity-100" onClick={() => setShowSettings(true)}>
-          ⚙ 设置
-        </button>
+        <div className="flex gap-2">
+          <button className="text-sm opacity-70 hover:opacity-100" onClick={() => setShowSettings(true)}>
+            ⚙ 设置
+          </button>
+          <button
+            className="text-sm opacity-70 hover:opacity-100"
+            onClick={() => {
+              setMessages([]);
+              localStorage.removeItem('rika-messages');
+            }}
+          >
+            🗑 清空
+          </button>
+        </div>
       </header>
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {messages.map((m) => (
