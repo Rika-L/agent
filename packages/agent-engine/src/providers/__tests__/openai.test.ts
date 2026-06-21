@@ -266,7 +266,7 @@ describe('OpenAIProvider', () => {
     const provider = createOpenAIProvider();
     const result = await provider.generate([], [], mockConfig);
 
-    expect(result.content).toBe('');
+    expect(result.content).toBe('API call failed');
     expect(result.finishReason).toBe('error');
     expect(result.toolCalls).toBeUndefined();
   });
@@ -285,7 +285,7 @@ describe('OpenAIProvider', () => {
     const provider = createOpenAIProvider();
     const result = await provider.generate([], [], mockConfig);
 
-    expect(result.content).toBe('');
+    expect(result.content).toBe('Stream failed');
     expect(result.finishReason).toBe('error');
   });
 });

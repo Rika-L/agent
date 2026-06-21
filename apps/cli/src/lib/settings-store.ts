@@ -7,8 +7,8 @@ const SETTINGS_DIR = join(homedir(), '.config', 'rika-agent');
 const SETTINGS_PATH = join(SETTINGS_DIR, 'settings.json');
 
 const DEFAULTS: AgentSettings = {
-  provider: 'openai',
-  model: 'gpt-4.1',
+  provider: 'deepseek',
+  model: 'deepseek-v4-flash',
   apiKey: '',
   reasoningDepth: 0,
 };

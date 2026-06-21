@@ -51,8 +51,8 @@ export function loadConfig(): RuntimeConfig {
     openaiBaseUrl: env.OPENAI_BASE_URL,
     anthropicBaseUrl: env.ANTHROPIC_BASE_URL,
     deepseekBaseUrl: env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com',
-    defaultProvider: env.DEFAULT_PROVIDER || 'openai',
-    defaultModel: env.DEFAULT_MODEL || 'gpt-4o',
+    defaultProvider: env.DEFAULT_PROVIDER || 'deepseek',
+    defaultModel: env.DEFAULT_MODEL || 'deepseek-v4-flash',
     port: parseInt(env.PORT || '3000', 10),
   };
 }

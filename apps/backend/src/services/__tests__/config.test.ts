@@ -60,8 +60,8 @@ describe('loadConfig', () => {
   it('使用默认值填充缺失配置', () => {
     const config = loadConfig();
 
-    expect(config.defaultProvider).toBe('openai');
-    expect(config.defaultModel).toBe('gpt-4o');
+    expect(config.defaultProvider).toBe('deepseek');
+    expect(config.defaultModel).toBe('deepseek-v4-flash');
     expect(config.port).toBe(3000);
     expect(config.openaiApiKey).toBeUndefined();
     expect(config.anthropicApiKey).toBeUndefined();

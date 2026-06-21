@@ -73,8 +73,10 @@ export function createOpenAIProvider(): LLMProvider {
             mappedToolCalls?.length ? mappedToolCalls : undefined,
           finishReason: mapFinishReason(finishReason),
         };
-      } catch {
-        return { content: '', finishReason: 'error' };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.error('[Provider] LLM 调用失败:', msg);
+        return { content: msg, finishReason: 'error' };
       }
     },
   };
