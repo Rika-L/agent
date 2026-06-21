@@ -121,6 +121,30 @@ export interface ToolResult {
 }
 ```
 
+### LLMResponse
+
+Provider 层返回的标准化响应类型。
+
+```typescript
+export interface LLMResponse {
+  content: string;
+  toolCalls?: Array<{
+    id: string;
+    name: string;
+    input: Record<string, unknown>;
+  }>;
+  finishReason: 'stop' | 'tool_use' | 'error';
+  usage?: { promptTokens: number; completionTokens: number };
+}
+```
+
+| 属性 | 类型 | 说明 |
+|------|------|------|
+| `content` | `string` | 模型生成的文本内容 |
+| `toolCalls` | `Array` | 模型请求的工具调用列表 |
+| `finishReason` | `'stop' \| 'tool_use' \| 'error'` | 结束原因 |
+| `usage` | `object` (可选) | Token 用量（Provider 返回时可用） |
+
 ### AgentTerminal
 
 AsyncGenerator 的 `return` 值，描述 Agent 停止的原因。
@@ -138,9 +162,9 @@ export type AgentTerminal =
 |----------|------|
 | `completed` | Agent 正常完成，无待处理工具调用 |
 | `max_turns` | 达到 `maxTokens` 轮次上限 |
-| `token_budget` | 消耗超过 token 预算（尚未实现完整跟踪） |
+| `token_budget` | 消耗超过 token 预算 |
 | `user_abort` | 通过 `AbortSignal` 手动取消 |
-| `error` | 运行时错误（模型返回空响应等） |
+| `error` | 运行时错误（LLM 返回空响应等，已重试仍失败） |
 
 ### StopCondition
 
@@ -232,6 +256,230 @@ if (terminal) {
     case 'error':
       console.error(`异常终止: ${terminal.error.message}`);
       break;
+  }
+}
+```
+
+## Token 用量追踪
+
+Agent 循环在每次 LLM 调用后累积 token 用量，并在 `done` 事件中返回。
+
+### 累积逻辑
+
+```typescript
+// react-loop.ts — 每次 LLM 调用后累积
+if (response.usage) {
+  totalInputTokens += response.usage.promptTokens;
+  totalOutputTokens += response.usage.completionTokens;
+}
+
+// done 事件携带累计用量
+yield {
+  type: 'done',
+  content: response.content,
+  usage: {
+    inputTokens: totalInputTokens,
+    outputTokens: totalOutputTokens,
+    totalTokens: totalInputTokens + totalOutputTokens,
+  },
+};
+```
+
+### TokenBudget 类型
+
+```typescript
+export interface TokenBudget {
+  maxInputTokens: number;
+  maxOutputTokens: number;
+  currentInput: number;
+  currentOutput: number;
+}
+```
+
+### 前端追踪
+
+`useAgent` hook 在收到 `done` 事件后更新 token 用量并估算成本：
+
+```typescript
+// useAgent.ts — done 事件处理
+case 'done': {
+  if (event.usage) {
+    const usage = { input: event.usage.inputTokens, output: event.usage.outputTokens };
+    setTokenUsage(usage);
+    updateSessionTokens(currentSessionId, usage);
+    const c = estimateCost(settings.model, event.usage.inputTokens, event.usage.outputTokens);
+    setCost((prev) => prev + c);
+  }
+  break;
+}
+```
+
+### Cost 估算
+
+`cost-calc.ts` 维护各模型的单价表（每 1K token 的 USD 价格）：
+
+```typescript
+const RATES: Record<string, { input: number; output: number }> = {
+  'gpt-4.1':              { input: 0.01,    output: 0.03 },
+  'gpt-4.1-mini':         { input: 0.004,   output: 0.016 },
+  'gpt-4o-mini':          { input: 0.00015, output: 0.0006 },
+  'deepseek-v4-flash':    { input: 0.0003,  output: 0.0012 },
+  'deepseek-v4-pro':      { input: 0.002,   output: 0.008 },
+  'claude-sonnet-4-6':    { input: 0.003,   output: 0.015 },
+  'claude-opus-4-8':      { input: 0.005,   output: 0.025 },
+  'claude-haiku-4-5':     { input: 0.001,   output: 0.005 },
+};
+```
+
+API 成本在 CLI 的 StatusBar 和 /context 命令中实时显示。
+
+## 错误恢复
+
+Agent 循环内置自动重试机制，应对 LLM 调用失败等临时故障。
+
+### 重试策略
+
+```typescript
+// react-loop.ts — 错误重试
+case 'error': {
+  retryCount++;
+  if (retryCount <= MAX_RETRIES) {
+    // 移除刚才添加的 assistant 错误消息，重试 LLM 调用
+    messages.pop();
+    continue;
+  }
+  yield { type: 'error', message: response.content || 'LLM 调用失败（已重试）' };
+  return {
+    reason: 'error',
+    error: new Error(response.content || 'LLM 调用失败'),
+  };
+}
+```
+
+- **MAX_RETRIES**: 2 次（最多重试 2 次后放弃）
+- **重试条件**: `finishReason === 'error'`
+- **重试动作**: 移除刚添加的 assistant 消息（避免错误消息污染对话历史），重新进入 LLM 调用
+- **放弃**: 超过重试次数后 yield `error` 事件并以 `AgentTerminal.error` 终止
+
+### 中断机制
+
+通过 `AbortSignal` 实现外部取消：
+
+```typescript
+// 传入 AbortSignal
+signal: AbortSignal.timeout?.(30_000),
+
+// 循环内检查
+if (signal?.aborted) {
+  return { reason: 'user_abort' };
+}
+```
+
+前端通过 `POST /interrupt` 路由中断当前生成：
+
+```typescript
+agentRoutes.post('/interrupt', (c) => {
+  agentService.interrupt();
+  return c.json({ status: 'interrupted' });
+});
+```
+
+## Provider 接口
+
+`@rika-agent/agent-engine` 提供统一的 LLM Provider 抽象层，支持 OpenAI、Anthropic、DeepSeek 等多模型提供商。
+
+### LLMProvider 接口
+
+```typescript
+export interface LLMProvider {
+  generate(messages: Message[], tools: Tool[], config: ProviderConfig): Promise<LLMResponse>;
+}
+```
+
+单方法设计 — 所有 Provider 只需实现 `generate()`，接收标准输入，返回标准输出。
+
+### ProviderConfig
+
+```typescript
+export interface ProviderConfig {
+  apiKey: string;
+  baseUrl?: string;
+  model: string;
+  temperature?: number;
+  maxTokens?: number;
+  reasoningDepth?: number;
+}
+```
+
+| 属性 | 说明 |
+|------|------|
+| `apiKey` | API 密钥 |
+| `baseUrl` | 自定义端点 URL（用于代理或兼容 API） |
+| `model` | 模型标识（如 `claude-sonnet-4-20250514`） |
+| `temperature` | 温度参数 0-1 |
+| `maxTokens` | 最大输出 token 数 |
+| `reasoningDepth` | 推理深度 0-4（映射到各 Provider 的 effort 参数） |
+
+### createProvider 工厂
+
+```typescript
+export function createProvider(provider: string): LLMProvider {
+  switch (provider) {
+    case 'anthropic':
+      return createAnthropicProvider();
+    case 'openai':
+      return createOpenAIProvider();
+    case 'deepseek':
+      return createOpenAIProvider(); // 复用 OpenAI 兼容 API
+    default:
+      throw new Error(`Unknown provider: ${provider}`);
+  }
+}
+```
+
+Fail-Closed 设计 — 未知 provider 名直接抛错。
+
+### 当前实现
+
+| Provider | 实现 | AI SDK | 测试数 |
+|----------|------|--------|--------|
+| **OpenAI** | `createOpenAIProvider()` — 使用 `@ai-sdk/openai` | v6 | 31 |
+| **Anthropic** | `createAnthropicProvider()` — 使用 `@ai-sdk/anthropic` | v6 | 20 |
+| **DeepSeek** | 复用 OpenAI Provider（兼容 API） | — | 5 |
+
+### 推理深度映射
+
+`reasoningDepth` (0-4) 转换为各 Provider 的 `reasoningEffort` 参数：
+
+| Depth | 级别 | OpenAI | Anthropic | DeepSeek |
+|-------|------|--------|-----------|----------|
+| 0 | 关闭 | 不传递 | 不传递 | 不传递 |
+| 1 | 低 | `low` | — | — |
+| 2 | 中 | `medium` | — | — |
+| 3 | 高 | `high` | — | — |
+| 4 | 深度思考 | `xhigh` | — | — |
+
+### Provider 注册扩展
+
+新增 Provider 只需实现 `LLMProvider` 接口并在 `createProvider()` 中添加 case：
+
+```typescript
+// 1. 实现接口
+const myProvider: LLMProvider = {
+  async generate(messages, tools, config) {
+    // 调用自定义 LLM API
+    return { content, toolCalls, finishReason, usage };
+  },
+};
+
+// 2. 注册到工厂
+export function createProvider(provider: string): LLMProvider {
+  switch (provider) {
+    // ... 已有 case
+    case 'my-custom':
+      return myProvider;
+    default:
+      throw new Error(`Unknown provider: ${provider}`);
   }
 }
 ```

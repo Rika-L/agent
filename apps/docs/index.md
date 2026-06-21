@@ -4,7 +4,7 @@ layout: home
 hero:
   name: "rika-agent"
   text: "开源 AI 编程助手"
-  tagline: "Ink React TUI · Hono 4.x 后端 · ReAct 循环 · MCP 协议 · pnpm monorepo · TypeScript"
+  tagline: "CLI TUI · Web UI · Hono 4.x 后端 · ReAct 循环 · MCP 协议 · pnpm monorepo · TypeScript"
   actions:
     - theme: brand
       text: 快速开始
@@ -14,18 +14,18 @@ hero:
       link: /guide/architecture
 
 features:
-  - title: TUI 前端
-    details: 基于 Ink React 的终端界面，支持 Flexbox 布局、Vim 模式、流式输出显示和命令历史。
+  - title: TUI + Web 双前端
+    details: Ink React 终端界面和 React + Vite + Tailwind Web UI，共享同一后端，支持流式输出、Markdown 渲染、主题切换。
   - title: ReAct Agent 循环
-    details: AsyncGenerator 驱动的 while 循环，4 层上下文压缩，可辨识联合类型终端状态，yield* 可组合。
-  - title: 工具系统
-    details: 统一 Tool 接口，fail-closed 默认安全，42+ 内置工具，MCP 协议扩展，partition-sort 调度。
-  - title: 权限引擎
-    details: 7 步管道裁决流程（deny→ask→allow），6 种权限模式，AutoClassifier 自动分类，不可绕过策略。
-  - title: MCP 协议
-    details: 完整 MCP 客户端实现，JSON-RPC 2.0 消息层，Stdio/SSE 双传输，能力协商，流式工具调用。
-  - title: Skill 插件
-    details: 动态加载的能力包，聚合工具、提示词、MCP 服务器，社区可分发可安装。轻量级插件系统。
+    details: AsyncGenerator 驱动的 while 循环，4 层上下文压缩，可辨识联合类型终端状态，自动错误重试（最多 2 次）。
+  - title: 8 个内置工具
+    details: bash/read/write/glob/grep/web_fetch/think/subagent，统一 Tool 接口，fail-closed 默认安全，Zod schema 验证。
+  - title: 多模型提供商
+    details: OpenAI / Anthropic / DeepSeek 统一 Provider 抽象，5 级推理深度映射，运行时动态切换。
+  - title: 多会话管理
+    details: 创建/切换/重命名/删除会话，磁盘持久化，Token 和 Cost 按会话独立追踪，重启恢复。
+  - title: 配置方案
+    details: /profile save/load/list/delete 管理多套配置（提供商、模型、API Key、推理深度），快速切换。 
 ---
 
 ## 欢迎

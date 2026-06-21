@@ -233,20 +233,106 @@ registry.unregister('read_file');
 
 ## 内置工具概览
 
-工具系统规划了以下内置工具（按来源 `builtin` 注册）：
+`getDefaultTools()` 返回当前实现的全部 8 个内置工具：
 
 | 工具名 | 只读 | 安全 | 说明 |
 |--------|------|------|------|
-| `read_file` | ✅ | ✅ | 读取文件内容 |
-| `write_file` | ❌ | ❌ | 写入文件 |
-| `edit_file` | ❌ | ❌ | 精确替换编辑 |
-| `glob` | ✅ | ✅ | 文件模式匹配 |
-| `grep` | ✅ | ✅ | 内容搜索 |
-| `bash` | ❌ | ❌ | 命令执行 |
-| `web_fetch` | ✅ | ✅ | HTTP 请求 |
-| `web_search` | ✅ | ✅ | 网页搜索 |
+| `read` | ✅ | ✅ | 读取文件内容（文本/base64，偏移量控制） |
+| `write` | ❌ | ❌ | 写入文件（自动创建父目录） |
+| `glob` | ✅ | ✅ | 文件模式匹配（遍历目录树） |
+| `grep` | ✅ | ✅ | 文本内容搜索（递归目录、正则匹配） |
+| `bash` | ❌ | ❌ | Shell 命令执行（超时控制、危险命令检测） |
+| `web_fetch` | ✅ | ✅ | HTTP 请求获取 URL 内容（超时、User-Agent） |
+| `think` | ✅ | ✅ | Agent 调用 LLM 进行深度推理，适合复杂问题分解和多步骤推理 |
+| `subagent` | ✅ | ✅ | 创建子代理执行独立任务，子代理有独立对话上下文 |
 
-实际实现的工具列表可能与此不同。工具的具体行为由外层应用注入。
+### think 工具
+
+Think 工具允许 Agent 调用自身 LLM 进行深度推理，适用于需要组织思路或分解复杂问题的场景。
+
+```typescript
+import type { Tool } from '@rika-agent/shared';
+import { z } from 'zod';
+
+const ThinkParams = z.object({
+  prompt: z.string().describe('要思考的问题或推理步骤'),
+});
+
+export function createThinkTool(): Tool {
+  return {
+    name: 'think',
+    description:
+      '使用 LLM 进行深度推理和思考。适合复杂问题分解、多步骤推理、方案对比等。',
+    parameters: ThinkParams,
+    isReadOnly: true,
+    isConcurrencySafe: true,
+
+    async execute(input) {
+      const { prompt } = ThinkParams.parse(input);
+      return `[思考过程]\n${prompt}\n\n请基于以上思考给出最终答案。`;
+    },
+  };
+}
+```
+
+### subagent 工具
+
+SubAgent 工具创建一个有独立上下文的子代理来执行独立任务，适用于代码审查、文件分析、多步骤研究等。
+
+```typescript
+import type { Tool } from '@rika-agent/shared';
+import { z } from 'zod';
+
+const SubAgentParams = z.object({
+  task: z.string().describe('要执行的具体任务描述'),
+  context: z.string().optional().describe('背景上下文信息'),
+});
+
+export function createSubAgentTool(): Tool {
+  return {
+    name: 'subagent',
+    description:
+      '创建一个子代理执行独立任务，适用于需要专注处理的子任务。子代理有独立的上下文，完成后返回结果。',
+    parameters: SubAgentParams,
+    isReadOnly: true,
+    isConcurrencySafe: true,
+
+    async execute(input) {
+      const { task, context } = SubAgentParams.parse(input);
+      const prompt = context
+        ? `【子任务】\n背景上下文:\n${context}\n\n任务:\n${task}\n\n请独立完成此任务并输出结果。`
+        : `【子任务】\n${task}\n\n请独立完成此任务并输出结果。`;
+      return `[子代理任务]\n${prompt}\n\n（子代理结果将由 LLM 在下一轮生成）`;
+    },
+  };
+}
+```
+
+### getDefaultTools()
+
+```typescript
+import { createBashTool } from './bash.js';
+import { createGlobTool } from './glob.js';
+import { createGrepTool } from './grep.js';
+import { createReadTool } from './read.js';
+import { createSubAgentTool } from './subagent.js';
+import { createThinkTool } from './think.js';
+import { createWebFetchTool } from './web-fetch.js';
+import { createWriteTool } from './write.js';
+
+export function getDefaultTools(): Tool[] {
+  return [
+    createBashTool(),
+    createReadTool(),
+    createWriteTool(),
+    createGlobTool(),
+    createGrepTool(),
+    createWebFetchTool(),
+    createThinkTool(),
+    createSubAgentTool(),
+  ];
+}
+```
 
 ## 自定义工具示例
 

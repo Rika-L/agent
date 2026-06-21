@@ -1,5 +1,103 @@
 # 变更日志
 
+## [2026-06-21] Web UI + Session 管理 + 文档完善
+
+### Web UI (React + Vite + Tailwind)
+- 新建 `apps/web/` — React + Vite + Tailwind CSS 前端
+- 流式消息渲染（Markdown 加粗/代码/列表）
+- 工具调用实时可视化（tool_use / tool_result 事件展示）
+- 设置面板 — 提供商/模型/API Key/推理深度切换
+- 亮色/暗色主题切换（持久化 localStorage）
+- 消息自动保存（最近 50 条到 localStorage）
+- 自动滚动至最新消息
+- 模型列表动态加载（`GET /api/v1/models`）
+- Vite proxy 代理 `/api` 到后端 `http://localhost:3000`
+
+### 会话管理增强
+- `useSessions.ts` — 多会话 CRUD Hook（创建/切换/删除/重命名）
+- 会话列表持久化到 `~/.config/rika-agent/sessions.json`
+- 每条会话消息持久化到 `~/.config/rika-agent/sessions/<id>.json`
+- 切换会话时自动保存当前会话、加载目标会话
+- 会话预览文本（第一条消息截断 80 字符）
+- Token 用量按会话独立追踪
+- `/sessions` — 列出所有会话
+- `/session` — 查看当前会话详情
+- `/session new` — 新建会话
+- `/rename` — 重命名会话
+
+### 配置方案 (Profiles)
+- `profile-store.ts` — 配置方案持久化到 `~/.config/rika-agent/profiles/`
+- `/profile save <名称>` — 保存当前设置
+- `/profile load <名称>` — 加载已保存方案
+- `/profile list` — 列出所有方案
+- `/profile delete <名称>` — 删除方案
+
+### Think + SubAgent 工具
+- `think` 工具 — Agent 调用 LLM 进行深度推理（复杂问题分解、多步骤推理）
+- `subagent` 工具 — 子代理执行独立任务（代码审查、文件分析等）
+- `getDefaultTools()` 现返回 8 个工具（bash/read/write/glob/grep/web_fetch/think/subagent）
+- 完全测试覆盖（think.test.ts + subagent.test.ts）
+
+### SSE 心跳与会话恢复
+- 后端 15 秒间隔 SSE 心跳保活
+- 会话恢复 — 重启后自动加载最后会话的消息
+- 大输出自动保存到磁盘文件（`save-output.ts`）
+- `/interrupt` 端点中断当前生成
+
+### Cost + Token 追踪
+- `cost-calc.ts` — 8 个模型的单价表（OpenAI / DeepSeek / Claude）
+- `done` 事件携带累计 Token 用量
+- 前端 StatusBar 实时显示 Token 和 Cost
+- 按会话独立存储 Token 用量
+
+### 后端请求验证
+- Zod schema 验证 `POST /chat` 请求体
+- 消息非空校验 + 长度限制 10000 字符
+- 设置字段可选校验
+
+### 质量与 CI
+- Biome 代码质量检查（`pnpm lint` + `pnpm format`）
+- GitHub Actions CI/CD — lint + typecheck + test
+- 修复全局类型错误（PermissionMode 枚举、glob 返回类型）
+- `@types/node` 统一升级消除版本冲突
+
+### 文件变更
+| 文件 | 变更 |
+|------|------|
+| `apps/web/` | 新建 — React + Vite + Tailwind Web UI |
+| `apps/web/package.json` | 新建 — Web UI 依赖 |
+| `apps/web/vite.config.ts` | 新建 — Vite proxy + React 配置 |
+| `apps/web/src/App.tsx` | 新建 — 完整 Web 聊天应用 |
+| `apps/web/src/main.tsx` | 新建 — React 入口 |
+| `apps/web/src/index.css` | 新建 — Tailwind 样式 |
+| `apps/cli/src/lib/session-messages.ts` | 新建 — 会话消息持久化 |
+| `apps/cli/src/lib/session-store.ts` | 新建 — 会话列表持久化 |
+| `apps/cli/src/lib/profile-store.ts` | 新建 — 配置方案存储 |
+| `apps/cli/src/lib/cost-calc.ts` | 新建 — Token 成本估算 |
+| `apps/cli/src/lib/save-output.ts` | 新建 — 大输出保存到文件 |
+| `apps/cli/src/lib/model-aliases.ts` | 新建 — 模型别名映射 |
+| `apps/cli/src/hooks/useSessions.ts` | 新建 — 多会话管理 Hook |
+| `apps/cli/src/hooks/useAgent.ts` | 重写 — session + cost + settings 集成 |
+| `apps/cli/src/commands.ts` | 扩展 — /sessions /session /rename /profile /search /context |
+| `apps/cli/src/components/ContextBar.tsx` | 新建 — 上下文使用率可视化 |
+| `apps/cli/src/components/DiffViewer.tsx` | 新建 — Git diff 着色渲染 |
+| `apps/cli/src/components/MarkdownRenderer.tsx` | 新建 — 粗体/代码块/列表渲染 |
+| `apps/cli/src/components/App.tsx` | 扩展 — session/profile/context 集成 |
+| `apps/cli/src/components/StatusBar.tsx` | 扩展 — Token + Cost + 提供商标识 |
+| `apps/cli/src/components/ChatPanel.tsx` | 扩展 — 工具结果截断、滚动增强 |
+| `apps/backend/src/routes/agent.ts` | Zod 验证 + SSE 心跳 + interrupt |
+| `apps/backend/src/routes/models.ts` | 新建 — 模型列表 API |
+| `packages/tool-system/src/built-in/think.ts` | 新建 — 深度推理工具 |
+| `packages/tool-system/src/built-in/subagent.ts` | 新建 — 子代理工具 |
+| `packages/tool-system/src/built-in/index.ts` | 扩展 — 导出 8 个工具 |
+| `turbo.json` | CI 任务配置 |
+| `.github/workflows/ci.yml` | 新建 — CI 流水线 |
+| `biome.json` | Biome 代码质量配置 |
+| 全局 `@types/node` | 统一升级消除冲突 |
+| `apps/docs/api/agent-engine.md` | Provider 接口 + Token 追踪 + 错误恢复 |
+| `apps/docs/api/tool-system.md` | 8 工具概览 + think/subagent 详细文档 |
+| `apps/docs/guide/getting-started.md` | Web UI + 会话管理 + 配置方案 + Cost 追踪 |
+
 ## [2026-06-21] 指令系统 + 推理深度扩展
 
 ### 指令系统 (/) 

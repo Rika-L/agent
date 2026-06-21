@@ -2,9 +2,11 @@
  * SSE 流解析工具。
  */
 
+export type SSEEventCallback = (event: string, data: string) => void;
+
 export async function parseSSEStream(
   reader: ReadableStreamDefaultReader<Uint8Array>,
-  onEvent: (event: string, data: string) => void,
+  onEvent: SSEEventCallback,
 ): Promise<void> {
   const decoder = new TextDecoder();
   let buffer = '';
