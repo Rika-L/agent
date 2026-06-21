@@ -13,7 +13,7 @@
  *  5. 策略限制（不可绕过）
  */
 
-import type { PermissionResult, PermissionRule, Tool } from '@rika-agent/shared';
+import type { PermissionMode, PermissionResult, PermissionRule, Tool } from '@rika-agent/shared';
 import type { PermissionDecision, PermissionState } from './types.js';
 
 export function createPermissionEngine() {
