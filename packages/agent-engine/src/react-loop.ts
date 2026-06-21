@@ -178,6 +178,15 @@ export async function* createAgentLoop(params: AgentParams): AsyncGenerator<Agen
       }
     }
 
-    turnCount++;
-  }
-}
+	    turnCount++;
+
+	    // 上下文窗口安全保护: 当消息总长度超过 50000 字符时裁剪
+	    const totalLen = messages.reduce((sum, m) => sum + m.content.length, 0);
+	    if (totalLen > 50000 && messages.length > 10) {
+	      const systemMsgs = messages.filter(m => m.role === 'system');
+	      const recentMsgs = messages.slice(-10);
+	      messages.length = 0;
+	      messages.push(...systemMsgs, ...recentMsgs);
+	    }
+	  }
+	}

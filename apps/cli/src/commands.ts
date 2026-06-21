@@ -20,6 +20,7 @@ export interface CommandContext {
     provider: string;
     model: string;
     sessionId: string;
+    lastMessage?: string;
   };
   git?: {
     status: () => string;
@@ -363,6 +364,16 @@ export const COMMANDS: CommandSpec[] = [
       } else {
         ctx.setError('用法: /profile save|load|list|delete [名称]');
       }
+    },
+  },
+  {
+    name: 'retry',
+    aliases: ['r'],
+    description: '重新执行上一条消息',
+    usage: '/retry',
+    run: (_args, ctx) => {
+      if (!ctx.context?.lastMessage) { ctx.setError('没有可重试的消息'); return; }
+      ctx.setError('重试功能需要客户端支持。请重新输入上一条消息。');
     },
   },
   {
