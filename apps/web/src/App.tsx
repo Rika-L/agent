@@ -81,6 +81,7 @@ export function App() {
   });
   const [modelProviders, setModelProviders] = useState<ModelProvider[]>([]);
   const [modelsLoading, setModelsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -129,6 +130,7 @@ export function App() {
     if (!input.trim() || streaming) return;
     const text = input;
     setInput('');
+    setError(null);
     setMessages((prev) => [...prev, { id: `user_${Date.now()}`, role: 'user', content: text }]);
     setStreaming(true);
 
@@ -192,7 +194,7 @@ export function App() {
         }
       }
     } catch (err) {
-      setMessages((prev) => [...prev, { id: `err_${Date.now()}`, role: 'assistant', content: `错误: ${err}` }]);
+      setError(`连接失败: ${err instanceof Error ? err.message : '未知错误'}`);
     } finally {
       setStreaming(false);
     }
@@ -296,19 +298,29 @@ export function App() {
         </div>
       </header>
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        {error && (
+          <div className="bg-red-900/50 border border-red-700 rounded-lg px-4 py-2 text-red-200 text-sm">
+            ⚠ {error}
+          </div>
+        )}
         {messages.map((m) => (
           <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             <div className={`max-w-[80%] rounded-lg px-4 py-2 ${m.role === 'user' ? 'bg-blue-600' : 'bg-gray-800'}`}>
               <div className="text-xs opacity-70 mb-1">{m.role === 'user' ? '你' : 'Agent'}</div>
               <div className="prose prose-invert max-w-none">{renderMarkdown(m.content)}</div>
               {m.toolCalls && m.toolCalls.length > 0 && (
-                <div className="mt-2 text-xs space-y-1">
+                <div className="mt-2 text-xs space-y-1 bg-gray-900/50 rounded p-2">
                   {m.toolCalls.map((tc) => {
                     const result = m.toolResults?.find((r) => r.toolCallId === tc.id);
                     return (
-                      <div key={tc.id} className="opacity-70">
-                        🔧 {tc.name}({JSON.stringify(tc.input).slice(0, 50)}){result ? ' ✓' : ' ...'}
-                        {result && <div className="ml-4">→ {String(result.output).slice(0, 100)}</div>}
+                      <div key={tc.id} className="text-gray-400">
+                        <span className={result ? 'text-green-400' : 'text-yellow-400'}>
+                          🔧 {tc.name}
+                        </span>
+                        {result && <span className="ml-1 text-green-400">✓</span>}
+                        {!result && <span className="ml-1 text-yellow-400">...</span>}
+                        <div className="ml-4 text-gray-500 truncate">{JSON.stringify(tc.input).slice(0, 80)}</div>
+                        {result && <div className="ml-4 text-gray-400 truncate">→ {String(result.output).slice(0, 100)}</div>}
                       </div>
                     );
                   })}

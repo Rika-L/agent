@@ -5,15 +5,8 @@
 
 import type { ErrorHandler } from 'hono';
 
-export const errorMiddleware: ErrorHandler = (err, c) => {
-  console.error('Unhandled error:', err);
-  return c.json(
-    {
-      error: {
-        message: err.message ?? 'Internal server error',
-        status: 500,
-      },
-    },
-    500,
-  );
+export const errorHandler: ErrorHandler = (err, c) => {
+  console.error('[Error]', err);
+  const message = err instanceof Error ? err.message : 'Internal server error';
+  return c.json({ error: { message, status: 500 } }, 500);
 };

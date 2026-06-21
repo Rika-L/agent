@@ -8,22 +8,29 @@
 import type { AgentEvent, AgentTerminal } from '@rika-agent/shared';
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
+import { z } from 'zod';
 import { loadConfig } from '../config.js';
 import { createAgentService } from '../services/agent-service.js';
+
+const ChatSchema = z.object({
+  message: z.string().min(1, '消息不能为空').max(10000, '消息过长'),
+  settings: z.object({
+    provider: z.string().optional(),
+    model: z.string().optional(),
+    apiKey: z.string().optional(),
+    reasoningDepth: z.number().int().min(0).max(4).optional(),
+  }).optional(),
+});
 
 export const agentRoutes = new Hono();
 const agentService = createAgentService();
 
 agentRoutes.post('/chat', async (c) => {
-  const { message, settings } = await c.req.json<{
-    message: string;
-    settings?: {
-      provider?: string;
-      model?: string;
-      apiKey?: string;
-      reasoningDepth?: number;
-    };
-  }>();
+  const parsed = ChatSchema.safeParse(await c.req.json());
+  if (!parsed.success) {
+    return c.json({ error: parsed.error.errors.map(e => e.message).join(', ') }, 400);
+  }
+  const { message, settings } = parsed.data;
 
   return streamSSE(c, async (stream) => {
     const runtimeConfig = loadConfig();

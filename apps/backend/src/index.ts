@@ -10,7 +10,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { loadConfig } from './config.js';
 import { logger } from './logger.js';
-import { errorMiddleware } from './middleware/error.js';
+import { errorHandler } from './middleware/error.js';
 import { agentRoutes } from './routes/agent.js';
 import { healthRoutes } from './routes/health.js';
 import { modelsRoute } from './routes/models.js';
@@ -18,7 +18,7 @@ import { modelsRoute } from './routes/models.js';
 const app = new Hono();
 
 app.use('*', cors());
-app.onError(errorMiddleware);
+app.onError(errorHandler);
 
 // 挂载路由
 app.route('/api/v1/agent', agentRoutes);
