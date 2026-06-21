@@ -32,7 +32,11 @@ export function createBashTool(): Tool<z.infer<typeof BashParams>, string> {
           cwd: workdir,
           maxBuffer: 10 * 1024 * 1024,
         });
-        const output = stdout + (stderr ? `\nSTDERR:\n${stderr}` : '');
+        const MAX_OUTPUT_LENGTH = 5000;
+        let output = stdout + (stderr ? `\nSTDERR:\n${stderr}` : '');
+        if (output.length > MAX_OUTPUT_LENGTH) {
+          output = output.slice(0, MAX_OUTPUT_LENGTH) + `\n... (输出截断, 共 ${output.length} 字符)`;
+        }
         return output || '(无输出)';
       } catch (err: unknown) {
         if (err instanceof Error && 'killed' in err && err.killed) {

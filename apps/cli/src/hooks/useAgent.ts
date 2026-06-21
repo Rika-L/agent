@@ -10,6 +10,7 @@ import type { ToolCall, ToolResult, AgentEvent, Session } from '@rika-agent/shar
 import { loadSettings, saveSettings } from '../lib/settings-store.js';
 import { parseSSEStream } from '../lib/sse-parser.js';
 import { estimateCost, formatCost } from '../lib/cost-calc.js';
+import { loadSessionMessages, saveSessionMessages } from '../lib/session-messages.js';
 import { useSessions } from './useSessions.js';
 
 export interface DisplayMessage {
@@ -37,6 +38,8 @@ export interface UseAgentReturn {
   error: string | null;
   setError: (msg: string | null) => void;
   clearMessages: () => void;
+  loadMessages: (sessionId: string) => DisplayMessage[];
+  saveMessages: (sessionId: string) => void;
   settings: AgentSettings;
   updateSettings: (s: Partial<AgentSettings>) => void;
   sessions: Session[];
@@ -100,6 +103,22 @@ export function useAgent(baseUrl = DEFAULT_BASE_URL): UseAgentReturn {
   useEffect(() => {
     updateSessionMessageCount(currentSessionId, messages.length);
   }, [messages.length, currentSessionId, updateSessionMessageCount]);
+
+  // 挂载时加载当前会话的消息
+  useEffect(() => {
+    const saved = loadSessionMessages(currentSessionId);
+    if (saved.length > 0) {
+      setMessages(saved);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // 消息变更时自动持久化到当前会话
+  useEffect(() => {
+    if (messages.length > 0) {
+      saveSessionMessages(currentSessionId, messages);
+    }
+  }, [messages, currentSessionId]);
 
   const sendMessage = useCallback(async (text: string, overrides?: AgentSettings) => {
     // 中断上一次尚未完成的请求
@@ -247,6 +266,47 @@ export function useAgent(baseUrl = DEFAULT_BASE_URL): UseAgentReturn {
     setStreaming(false);
   }, []);
 
+  // 手工加载指定会话的消息
+  const loadMessages = useCallback((sessionId: string) => {
+    const saved = loadSessionMessages(sessionId);
+    if (saved.length > 0) setMessages(saved);
+    return saved;
+  }, []);
+
+  // 手工保存当前消息到指定会话
+  const saveMessagesFn = useCallback((sessionId: string) => {
+    if (messages.length > 0) {
+      saveSessionMessages(sessionId, messages);
+    }
+  }, [messages]);
+
+  // 切换会话：先保存当前消息，再加载目标会话消息
+  const handleSwitchSession = useCallback((id: string) => {
+    if (currentSessionId && messages.length > 0) {
+      saveSessionMessages(currentSessionId, messages);
+    }
+    switchSession(id);
+    const saved = loadSessionMessages(id);
+    if (saved.length > 0) {
+      setMessages(saved);
+    } else {
+      setMessages([]);
+    }
+    setTokenUsage({ input: 0, output: 0 });
+    setCost(0);
+  }, [currentSessionId, messages, switchSession]);
+
+  // 创建会话：先保存当前会话消息
+  const handleCreateSession = useCallback(() => {
+    if (currentSessionId && messages.length > 0) {
+      saveSessionMessages(currentSessionId, messages);
+    }
+    sessionCreate();
+    setMessages([]);
+    setTokenUsage({ input: 0, output: 0 });
+    setCost(0);
+  }, [currentSessionId, messages, sessionCreate]);
+
   return {
     messages,
     sendMessage,
@@ -256,22 +316,22 @@ export function useAgent(baseUrl = DEFAULT_BASE_URL): UseAgentReturn {
     error,
     setError: (msg) => setError(msg),
     clearMessages: () => {
+      if (currentSessionId && messages.length > 0) {
+        saveSessionMessages(currentSessionId, []);
+      }
       setMessages([]);
       setTokenUsage({ input: 0, output: 0 });
       setCost(0);
     },
+    loadMessages,
+    saveMessages: saveMessagesFn,
     settings,
     updateSettings,
     sessions,
     currentSessionId,
     currentSession,
-    createSession: () => {
-      sessionCreate();
-      setMessages([]);
-      setTokenUsage({ input: 0, output: 0 });
-      setCost(0);
-    },
-    switchSession,
+    createSession: handleCreateSession,
+    switchSession: handleSwitchSession,
     deleteSession,
     renameSession,
     tokenUsage,

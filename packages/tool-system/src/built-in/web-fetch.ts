@@ -24,9 +24,10 @@ export function createWebFetchTool(): Tool {
         if (!response.ok)
           return `HTTP ${response.status}: ${response.statusText}`;
         const text = await response.text();
+        const MAX_OUTPUT_LENGTH = 10000;
         return (
-          text.slice(0, 10000) +
-          (text.length > 10000 ? '\n...(截断)' : '')
+          text.slice(0, MAX_OUTPUT_LENGTH) +
+          (text.length > MAX_OUTPUT_LENGTH ? `\n... (输出截断, 共 ${text.length} 字符)` : '')
         );
       } catch (err: unknown) {
         if (err instanceof Error && err.name === 'TimeoutError')

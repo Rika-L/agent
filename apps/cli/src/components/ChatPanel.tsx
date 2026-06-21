@@ -11,7 +11,7 @@ interface ChatPanelProps {
 
 export function ChatPanel({ messages, streaming }: ChatPanelProps) {
   return (
-    <Box flexDirection="column" padding={1}>
+    <Box flexDirection="column" flexGrow={1} padding={1}>
       {messages.length === 0 && (
         <Text dimColor>欢迎使用 rika-agent。输入消息开始对话。</Text>
       )}
