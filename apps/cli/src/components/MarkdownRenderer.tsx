@@ -42,7 +42,8 @@ function LineRenderer({ text }: { text: string }) {
   // Check if it's a list item
   const listMatch = text.match(/^(\s*[-*]\s)(.*)/);
   if (listMatch) {
-    const [, prefix, rest] = listMatch;
+    const prefix = listMatch[1] ?? '';
+    const rest = listMatch[2] ?? '';
     const restSegs = parseLine(rest);
     return (
       <Text>
