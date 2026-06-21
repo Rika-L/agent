@@ -17,7 +17,7 @@ export interface CommandSpec {
   run: (args: string[], ctx: CommandContext) => void;
 }
 
-const COMMANDS: CommandSpec[] = [
+export const COMMANDS: CommandSpec[] = [
   {
     name: 'help', aliases: ['h'],
     description: '显示所有可用命令',
