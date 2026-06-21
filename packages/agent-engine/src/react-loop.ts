@@ -24,6 +24,8 @@ export async function* createAgentLoop(
 ): AsyncGenerator<AgentEvent, AgentTerminal, void> {
   const { config, tools, initialMessages, signal } = params;
   let turnCount = 0;
+  let retryCount = 0;
+  const MAX_RETRIES = 2;
   let totalInputTokens = 0;
   let totalOutputTokens = 0;
   const messages: Message[] = initialMessages ?? [];
@@ -86,7 +88,13 @@ export async function* createAgentLoop(
       case 'tool_use':
         break; // 继续到工具执行
       case 'error': {
-        yield { type: 'error', message: response.content || 'LLM 调用失败，请检查 API 密钥和网络连接' };
+        retryCount++;
+        if (retryCount <= MAX_RETRIES) {
+          // 移除刚才添加的 assistant 错误消息，重试 LLM 调用
+          messages.pop();
+          continue;
+        }
+        yield { type: 'error', message: response.content || 'LLM 调用失败（已重试）' };
         return {
           reason: 'error',
           error: new Error(response.content || 'LLM 调用失败'),

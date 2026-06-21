@@ -2,6 +2,7 @@ import React from 'react';
 import { Box, Text } from 'ink';
 import type { DisplayMessage } from '../hooks/useAgent.js';
 import { MarkdownRenderer } from './MarkdownRenderer.js';
+import { DiffViewer, isDiffOutput } from './DiffViewer.js';
 
 interface ChatPanelProps {
   messages: DisplayMessage[];
@@ -35,9 +36,13 @@ export function ChatPanel({ messages, streaming }: ChatPanelProps) {
                       {result ? ' ✓' : ' ...'}
                     </Text>
                     {result && (
-                      <Text dimColor>
-                        → {String(result.result.output).slice(0, 200)}
-                      </Text>
+                      <Box flexDirection="column">
+                        {isDiffOutput(result.result.output) ? (
+                          <DiffViewer content={String(result.result.output)} />
+                        ) : (
+                          <Text dimColor>→ {String(result.result.output).slice(0, 200)}</Text>
+                        )}
+                      </Box>
                     )}
                   </Box>
                 );
