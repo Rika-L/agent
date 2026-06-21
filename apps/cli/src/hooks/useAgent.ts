@@ -45,6 +45,7 @@ export interface UseAgentReturn {
   createSession: () => void;
   switchSession: (id: string) => void;
   deleteSession: (id: string) => void;
+  renameSession: (id: string, title: string) => void;
   tokenUsage: { input: number; output: number };
   cost: number;
   costText: string;
@@ -74,6 +75,7 @@ export function useAgent(baseUrl = DEFAULT_BASE_URL): UseAgentReturn {
     createSession: sessionCreate,
     switchSession,
     deleteSession,
+    renameSession,
     updateSessionTokens,
     updateSessionMessageCount,
   } = useSessions();
@@ -265,6 +267,7 @@ export function useAgent(baseUrl = DEFAULT_BASE_URL): UseAgentReturn {
     },
     switchSession,
     deleteSession,
+    renameSession,
     tokenUsage,
     cost,
     costText: formatCost(cost),

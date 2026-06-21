@@ -23,13 +23,13 @@ describe('executeCommand', () => {
   it('/help 显示命令列表', () => {
     const ctx = mockCtx();
     executeCommand('/help', ctx);
-    expect(ctx.setError).toHaveBeenCalledWith(expect.stringContaining('可用命令'));
+    expect(ctx.setError).toHaveBeenCalledWith(expect.stringContaining('── 会话 ──'));
   });
 
   it('/h 是 /help 的别名', () => {
     const ctx = mockCtx();
     executeCommand('/h', ctx);
-    expect(ctx.setError).toHaveBeenCalledWith(expect.stringContaining('可用命令'));
+    expect(ctx.setError).toHaveBeenCalledWith(expect.stringContaining('── 会话 ──'));
   });
 
   it('/settings 打开设置面板', () => {

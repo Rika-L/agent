@@ -12,6 +12,7 @@ export interface CommandContext {
     create: () => void;
     switchTo: (id: string) => void;
   };
+  renameSession?: (title: string) => void;
   context?: {
     title: string;
     messageCount: number;
@@ -24,6 +25,9 @@ export interface CommandContext {
     status: () => string;
     diff: () => string;
     log: (n?: number) => string;
+  };
+  mcp?: {
+    list: () => string;
   };
 }
 
@@ -41,10 +45,30 @@ export const COMMANDS: CommandSpec[] = [
     description: '显示所有可用命令',
     usage: '/help',
     run: (_args, ctx) => {
-      const lines = COMMANDS.map(c =>
-        `/${c.name}${c.aliases.length ? ` (${c.aliases.map(a => '/' + a).join(', ')})` : ''}  ${c.description}`
-      );
-      ctx.setError('可用命令:\n' + lines.join('\n'));
+      const groups = new Map<string, CommandSpec[]>([
+        ['会话', []],
+        ['模型', []],
+        ['Git', []],
+        ['系统', []],
+      ]);
+      for (const cmd of COMMANDS) {
+        if (cmd.name === 'help') continue;
+        let key: string;
+        if (['sessions', 'session', 'rename', 'clear', 'context'].includes(cmd.name)) key = '会话';
+        else if (['model', 'provider', 'key', 'reasoning'].includes(cmd.name)) key = '模型';
+        else if (['status', 'diff', 'log'].includes(cmd.name)) key = 'Git';
+        else key = '系统';
+        groups.get(key)!.push(cmd);
+      }
+      const lines: string[] = [];
+      for (const [group, cmds] of groups) {
+        lines.push(`── ${group} ──`);
+        for (const c of cmds) {
+          const aliases = c.aliases.length ? ` (${c.aliases.map(a => '/' + a).join(', ')})` : '';
+          lines.push(`  /${c.name}${aliases}  ${c.description}`);
+        }
+      }
+      ctx.setError(lines.join('\n'));
     },
   },
   {
@@ -123,6 +147,30 @@ export const COMMANDS: CommandSpec[] = [
       if (args[0] === 'new') { ctx.sessions.create(); ctx.setError('✓ 已创建新会话'); return; }
       ctx.sessions.switchTo(args[0]);
       ctx.setError(`✓ 已切换到会话: ${args[0]}`);
+    },
+  },
+  {
+    name: 'rename', aliases: ['rn'],
+    description: '重命名当前会话',
+    usage: '/rename <新名称>',
+    run: (args, ctx) => {
+      if (!args[0]) { ctx.setError('请指定新名称'); return; }
+      if (!ctx.renameSession) { ctx.setError('重命名不可用'); return; }
+      ctx.renameSession(args.join(' '));
+      ctx.setError(`✓ 已重命名为: ${args.join(' ')}`);
+    },
+  },
+  {
+    name: 'mcp', aliases: [],
+    description: '管理 MCP 服务器',
+    usage: '/mcp list',
+    run: (args, ctx) => {
+      if (args[0] === 'list') {
+        if (!ctx.mcp) { ctx.setError('MCP 不可用'); return; }
+        ctx.setError(ctx.mcp.list());
+        return;
+      }
+      ctx.setError('用法: /mcp list');
     },
   },
   {

@@ -14,7 +14,7 @@ export function App() {
   const {
     messages, sendMessage, connected, streaming, error, setError,
     clearMessages, settings, updateSettings,
-    sessions, currentSessionId, currentSession, createSession, switchSession, deleteSession, tokenUsage, cost,
+    sessions, currentSessionId, currentSession, createSession, switchSession, deleteSession, renameSession, tokenUsage, cost,
   } = useAgent();
   const { providers, loading: modelsLoading } = useModels();
   const [mode, setMode] = useState<'chat' | 'settings'>('chat');
@@ -53,6 +53,10 @@ export function App() {
         list: () => sessions.map(s => `${s.id}: ${s.title} (${s.messageCount}条, ${s.tokenUsage.input}→${s.tokenUsage.output})`).join('\n'),
         create: () => createSession(),
         switchTo: (id) => switchSession(id),
+      },
+      renameSession: (title) => renameSession(currentSessionId, title),
+      mcp: {
+        list: () => '(暂无 MCP 服务器)\n通过配置 ~/.config/rika-agent/mcp.json 添加',
       },
       context: {
         title: currentSession?.title ?? '',
