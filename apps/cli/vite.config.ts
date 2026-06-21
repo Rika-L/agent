@@ -13,7 +13,7 @@ export default defineConfig({
       fileName: 'index',
     },
     rollupOptions: {
-      external: [/@rika-agent\//, /^node:/, 'react', 'ink', 'ink-text-input'],
+      external: [/^node:/, 'react', 'ink', 'ink-text-input'],
     },
     minify: false,
     sourcemap: true,

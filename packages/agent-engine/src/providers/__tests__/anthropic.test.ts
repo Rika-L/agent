@@ -58,7 +58,7 @@ function makeStreamTextResult(
       input: Record<string, unknown>;
     }>;
     finishReason: string;
-    usage: { promptTokens: number; completionTokens: number; totalTokens: number };
+    usage: { inputTokens: number; outputTokens: number; totalTokens: number };
   }> = {},
 ) {
   return {

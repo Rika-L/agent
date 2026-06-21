@@ -43,7 +43,7 @@ export function createBashTool(): Tool<z.infer<typeof BashParams>, string> {
           return `命令超时 (${timeout}ms)`;
         }
         const message =
-          err instanceof Error ? ('stderr' in err ? String((err as any).stderr) : err.message) : String(err);
+          err instanceof Error ? ('stderr' in err ? String((err as Error & { stderr: string }).stderr) : err.message) : String(err);
         return `命令执行失败: ${message}`;
       }
     },

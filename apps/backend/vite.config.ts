@@ -7,10 +7,10 @@ export default defineConfig({
       formats: ['es'],
       fileName: 'index',
     },
-    rollupOptions: {
-      external: [/@rika-agent\//, /^node:/],
-    },
     minify: false,
     sourcemap: true,
+    rollupOptions: {
+      external: ['dotenv'],
+    },
   },
 });
