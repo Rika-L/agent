@@ -72,7 +72,7 @@ function makeStreamTextResult(
       })) ?? [],
     ),
     finishReason: Promise.resolve(overrides.finishReason ?? 'stop'),
-    usage: Promise.resolve(overrides.usage ?? { promptTokens: 5, completionTokens: 10, totalTokens: 15 }),
+    usage: Promise.resolve(overrides.usage ?? { inputTokens: 5, outputTokens: 10, totalTokens: 15 }),
   };
 }
 
@@ -415,7 +415,7 @@ describe('Anthropic Provider', () => {
       mockStreamText.mockReturnValue(
         makeStreamTextResult({
           text: 'Hello!',
-          usage: { promptTokens: 10, completionTokens: 20, totalTokens: 30 },
+          usage: { inputTokens: 10, outputTokens: 20, totalTokens: 30 },
         }),
       );
 

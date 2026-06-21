@@ -50,7 +50,7 @@ function renderMarkdown(text: string): React.ReactNode[] {
         idx += 3;
       } else if (parts[idx] === '`' && parts[idx + 1]) {
         elements.push(
-          <code key={idx} className="bg-gray-700 px-1 rounded">
+          <code key={idx} className="bg-elevated px-1 rounded">
             {parts[idx + 1]}
           </code>,
         );
@@ -82,6 +82,9 @@ export function App() {
   const [modelProviders, setModelProviders] = useState<ModelProvider[]>([]);
   const [modelsLoading, setModelsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    return (localStorage.getItem('rika-theme') as 'dark' | 'light') || 'dark';
+  });
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -125,6 +128,11 @@ export function App() {
       } catch {}
     }
   }, []);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('light', theme === 'light');
+    localStorage.setItem('rika-theme', theme);
+  }, [theme]);
 
   async function sendMessage() {
     if (!input.trim() || streaming) return;
@@ -187,6 +195,8 @@ export function App() {
                       : m,
                   ),
                 );
+              } else if (currentEvent === 'error') {
+                setError(data.message || 'LLM 调用失败');
               }
             } catch {}
             currentEvent = '';
@@ -194,7 +204,8 @@ export function App() {
         }
       }
     } catch (err) {
-      setError(`连接失败: ${err instanceof Error ? err.message : '未知错误'}`);
+      const msg = err instanceof Error ? err.message : '连接失败';
+      setError(msg);
     } finally {
       setStreaming(false);
     }
@@ -208,7 +219,7 @@ export function App() {
           <div>
             <label className="block text-sm opacity-70 mb-1">AI 提供商</label>
             <select
-              className="w-full bg-gray-800 rounded-lg px-3 py-2"
+              className="w-full bg-surface rounded-lg px-3 py-2"
               value={settings.provider}
               onChange={(e) => {
                 const p = e.target.value;
@@ -224,10 +235,10 @@ export function App() {
           <div>
             <label className="block text-sm opacity-70 mb-1">模型</label>
             {modelsLoading ? (
-              <div className="bg-gray-800 rounded-lg px-3 py-2 text-sm opacity-70">加载中...</div>
+              <div className="bg-surface rounded-lg px-3 py-2 text-sm opacity-70">加载中...</div>
             ) : modelProviders.length > 0 ? (
               <select
-                className="w-full bg-gray-800 rounded-lg px-3 py-2"
+                className="w-full bg-surface rounded-lg px-3 py-2"
                 value={settings.model}
                 onChange={(e) => setSettings((s) => ({ ...s, model: e.target.value }))}
               >
@@ -241,7 +252,7 @@ export function App() {
               </select>
             ) : (
               <input
-                className="w-full bg-gray-800 rounded-lg px-3 py-2"
+                className="w-full bg-surface rounded-lg px-3 py-2"
                 value={settings.model}
                 onChange={(e) => setSettings((s) => ({ ...s, model: e.target.value }))}
               />
@@ -250,7 +261,7 @@ export function App() {
           <div>
             <label className="block text-sm opacity-70 mb-1">API 密钥 (留空使用 .env)</label>
             <input
-              className="w-full bg-gray-800 rounded-lg px-3 py-2"
+              className="w-full bg-surface rounded-lg px-3 py-2"
               type="password"
               value={settings.apiKey}
               onChange={(e) => setSettings((s) => ({ ...s, apiKey: e.target.value }))}
@@ -259,7 +270,7 @@ export function App() {
           <div>
             <label className="block text-sm opacity-70 mb-1">推理深度</label>
             <select
-              className="w-full bg-gray-800 rounded-lg px-3 py-2"
+              className="w-full bg-surface rounded-lg px-3 py-2"
               value={settings.reasoningDepth ?? 0}
               onChange={(e) => setSettings((s) => ({ ...s, reasoningDepth: Number.parseInt(e.target.value) }))}
             >
@@ -271,7 +282,7 @@ export function App() {
             </select>
           </div>
         </div>
-        <button className="bg-blue-600 rounded-lg px-4 py-2 mt-4" onClick={() => setShowSettings(false)}>
+        <button className="bg-accent rounded-lg px-4 py-2 mt-4" onClick={() => setShowSettings(false)}>
           返回
         </button>
       </div>
@@ -280,17 +291,24 @@ export function App() {
 
   return (
     <div className="flex flex-col h-screen max-w-3xl mx-auto">
-      <header className="border-b border-gray-800 p-4 flex justify-between items-center">
-        <h1 className="text-lg font-bold">rika-agent</h1>
+      <header className="border-b border-default p-4 flex justify-between items-center">
+        <div>
+          <h1 className="text-lg font-bold">rika-agent</h1>
+          <span className="text-xs opacity-50">{messages.length} 条消息</span>
+        </div>
         <div className="flex gap-2">
           <button className="text-sm opacity-70 hover:opacity-100" onClick={() => setShowSettings(true)}>
             ⚙ 设置
+          </button>
+          <button className="text-sm opacity-70 hover:opacity-100" onClick={() => setTheme(t => t === 'dark' ? 'light' : 'dark')}>
+            {theme === 'dark' ? '☀️' : '🌙'}
           </button>
           <button
             className="text-sm opacity-70 hover:opacity-100"
             onClick={() => {
               setMessages([]);
               localStorage.removeItem('rika-messages');
+              setError(null);
             }}
           >
             🗑 清空
@@ -299,28 +317,28 @@ export function App() {
       </header>
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {error && (
-          <div className="bg-red-900/50 border border-red-700 rounded-lg px-4 py-2 text-red-200 text-sm">
+          <div className="bg-error border border-error rounded-lg px-4 py-2 text-error text-sm">
             ⚠ {error}
           </div>
         )}
         {messages.map((m) => (
           <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            <div className={`max-w-[80%] rounded-lg px-4 py-2 ${m.role === 'user' ? 'bg-blue-600' : 'bg-gray-800'}`}>
+            <div className={`max-w-[80%] rounded-lg px-4 py-2 ${m.role === 'user' ? 'bg-accent' : 'bg-surface'}`}>
               <div className="text-xs opacity-70 mb-1">{m.role === 'user' ? '你' : 'Agent'}</div>
               <div className="prose prose-invert max-w-none">{renderMarkdown(m.content)}</div>
               {m.toolCalls && m.toolCalls.length > 0 && (
-                <div className="mt-2 text-xs space-y-1 bg-gray-900/50 rounded p-2">
+                <div className="mt-2 text-xs space-y-1 bg-elevated rounded p-2">
                   {m.toolCalls.map((tc) => {
                     const result = m.toolResults?.find((r) => r.toolCallId === tc.id);
                     return (
-                      <div key={tc.id} className="text-gray-400">
-                        <span className={result ? 'text-green-400' : 'text-yellow-400'}>
+                      <div key={tc.id} className="text-muted">
+                        <span className={result ? 'text-success' : 'text-warning'}>
                           🔧 {tc.name}
                         </span>
-                        {result && <span className="ml-1 text-green-400">✓</span>}
-                        {!result && <span className="ml-1 text-yellow-400">...</span>}
-                        <div className="ml-4 text-gray-500 truncate">{JSON.stringify(tc.input).slice(0, 80)}</div>
-                        {result && <div className="ml-4 text-gray-400 truncate">→ {String(result.output).slice(0, 100)}</div>}
+                        {result && <span className="ml-1 text-success">✓</span>}
+                        {!result && <span className="ml-1 text-warning">...</span>}
+                        <div className="ml-4 text-muted truncate">{JSON.stringify(tc.input).slice(0, 80)}</div>
+                        {result && <div className="ml-4 text-muted truncate">→ {String(result.output).slice(0, 100)}</div>}
                       </div>
                     );
                   })}
@@ -331,10 +349,10 @@ export function App() {
         ))}
         <div ref={bottomRef} />
       </div>
-      <div className="border-t border-gray-800 p-4">
+      <div className="border-t border-default p-4">
         <div className="flex gap-2">
           <input
-            className="flex-1 bg-gray-800 rounded-lg px-4 py-2 outline-none focus:ring-2 focus:ring-blue-500"
+            className="flex-1 bg-surface rounded-lg px-4 py-2 outline-none focus:ring-2 ring-accent"
             placeholder={streaming ? '等待响应...' : '输入消息...'}
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -347,7 +365,7 @@ export function App() {
             disabled={streaming}
           />
           <button
-            className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg px-4 py-2"
+            className="bg-accent bg-accent-hover disabled:opacity-50 rounded-lg px-4 py-2"
             onClick={sendMessage}
             disabled={streaming || !input.trim()}
           >

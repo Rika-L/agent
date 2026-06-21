@@ -2,6 +2,7 @@ import { Box, Text } from 'ink';
 import React from 'react';
 import type { DisplayMessage } from '../hooks/useAgent.js';
 import { DiffViewer, isDiffOutput } from './DiffViewer.js';
+import { isLargeOutput, saveLargeOutput } from '../lib/save-output.js';
 import { MarkdownRenderer } from './MarkdownRenderer.js';
 
 interface ChatPanelProps {
@@ -29,13 +30,21 @@ export function ChatPanel({ messages, streaming }: ChatPanelProps) {
                       🔧 {tc.name}({JSON.stringify(tc.input).slice(0, 100)}){result ? ' ✓' : ' ...'}
                     </Text>
                     {result && (
-                      <Box flexDirection="column">
+                      <Box flexDirection="column" marginLeft={2}>
+                        <Text color={result.result.isError ? 'red' : 'green'}>
+                          {result.result.isError ? '✗' : '✓'} {tc.name}
+                        </Text>
                         {isDiffOutput(result.result.output) ? (
                           <DiffViewer content={String(result.result.output)} />
+                        ) : isLargeOutput(String(result.result.output)) ? (
+                          <Box flexDirection="column">
+                            <Text dimColor>输出较长 ({String(result.result.output).length} 字符)</Text>
+                            <Text dimColor>已保存到: {saveLargeOutput(String(result.result.output), tc.name)}</Text>
+                          </Box>
                         ) : (
-                          <Box marginLeft={2}>
-                            <Text dimColor>→ {String(result.result.output).slice(0, 100)}</Text>
-                            {String(result.result.output).length > 100 && <Text dimColor> ...</Text>}
+                          <Box flexDirection="column">
+                            <Text dimColor>{String(result.result.output).slice(0, 300)}</Text>
+                            {String(result.result.output).length > 300 && <Text dimColor>...(输出较长，已截断)</Text>}
                           </Box>
                         )}
                       </Box>

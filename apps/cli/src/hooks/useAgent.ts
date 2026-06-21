@@ -40,6 +40,7 @@ export interface UseAgentReturn {
   clearMessages: () => void;
   loadMessages: (sessionId: string) => DisplayMessage[];
   saveMessages: (sessionId: string) => void;
+  restoreMessages: (msgs: DisplayMessage[]) => void;
   settings: AgentSettings;
   updateSettings: (s: Partial<AgentSettings>) => void;
   sessions: Session[];
@@ -279,6 +280,10 @@ export function useAgent(baseUrl = DEFAULT_BASE_URL): UseAgentReturn {
     [messages],
   );
 
+  const restoreMessages = useCallback((msgs: DisplayMessage[]) => {
+    setMessages(msgs);
+  }, []);
+
   // 切换会话：先保存当前消息，再加载目标会话消息
   const handleSwitchSession = useCallback(
     (id: string) => {
@@ -327,6 +332,7 @@ export function useAgent(baseUrl = DEFAULT_BASE_URL): UseAgentReturn {
     },
     loadMessages,
     saveMessages: saveMessagesFn,
+    restoreMessages,
     settings,
     updateSettings,
     sessions,

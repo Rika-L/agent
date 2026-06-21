@@ -36,6 +36,13 @@ agentRoutes.post('/chat', async (c) => {
     const runtimeConfig = loadConfig();
     const generator = agentService.processMessage(message, runtimeConfig, settings);
 
+    // 发送心跳保持 SSE 连接活跃
+    const heartbeat = setInterval(async () => {
+      try {
+        await stream.writeSSE({ data: '{}', event: 'heartbeat' });
+      } catch { clearInterval(heartbeat); }
+    }, 15000);
+
     try {
       for await (const event of generator) {
         if (event.type === 'text_delta') {
@@ -67,6 +74,7 @@ agentRoutes.post('/chat', async (c) => {
         }
       }
     } finally {
+      clearInterval(heartbeat);
       await stream.close();
     }
   });

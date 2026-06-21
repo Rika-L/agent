@@ -53,8 +53,8 @@ export function createAnthropicProvider(): LLMProvider {
         finishReason: mapFinishReason(finishReason),
         usage: usage
           ? {
-              promptTokens: usage.promptTokens,
-              completionTokens: usage.completionTokens,
+              promptTokens: usage.inputTokens ?? 0,
+              completionTokens: usage.outputTokens ?? 0,
             }
           : undefined,
       };

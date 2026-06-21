@@ -1,6 +1,54 @@
 @import "tailwindcss";
 
+:root {
+  --bg-primary: #030712;
+  --bg-surface: #1f2937;
+  --bg-elevated: #374151;
+  --text-primary: #f3f4f6;
+  --text-secondary: #9ca3af;
+  --border: #1f2937;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --error-bg: rgba(127, 29, 29, 0.5);
+  --error-border: #b91c1c;
+  --error-text: #fecaca;
+  --success: #22c55e;
+  --warning: #eab308;
+}
+
+.light {
+  --bg-primary: #ffffff;
+  --bg-surface: #f3f4f6;
+  --bg-elevated: #e5e7eb;
+  --text-primary: #111827;
+  --text-secondary: #6b7280;
+  --border: #d1d5db;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --error-bg: #fef2f2;
+  --error-border: #fecaca;
+  --error-text: #dc2626;
+  --success: #16a34a;
+  --warning: #ca8a04;
+}
+
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
 }
+
+/* CSS variable utility classes */
+.bg-surface { background-color: var(--bg-surface); }
+.bg-elevated { background-color: var(--bg-elevated); }
+.bg-accent { background-color: var(--accent); }
+.bg-accent-hover:hover { background-color: var(--accent-hover); }
+.bg-error { background-color: var(--error-bg); }
+.text-muted { color: var(--text-secondary); }
+.text-error { color: var(--error-text); }
+.text-success { color: var(--success); }
+.text-warning { color: var(--warning); }
+.border-default { border-color: var(--border); }
+.border-error { border-color: var(--error-border); }
+.ring-accent:focus { --tw-ring-color: var(--accent); }

@@ -310,8 +310,8 @@ describe('OpenAIProvider', () => {
       toolCalls: Promise.resolve([]),
       finishReason: Promise.resolve('stop' as const),
       usage: Promise.resolve({
-        promptTokens: 10,
-        completionTokens: 20,
+        inputTokens: 10,
+        outputTokens: 20,
         totalTokens: 30,
       }),
     };
