@@ -55,6 +55,9 @@ export function InputBar({ onSubmit }: InputBarProps) {
         <Text bold color="green">&gt; </Text>
         <Text>{value || <Text dimColor>输入消息... ( / 查看命令)</Text>}</Text>
       </Box>
+      <Box justifyContent="space-between" paddingX={1}>
+        <Text dimColor>ESC 设置 · Ctrl+C 中断 · Tab 补全</Text>
+      </Box>
     </Box>
   );
 }
