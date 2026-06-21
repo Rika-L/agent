@@ -32,6 +32,7 @@ agentRoutes.post('/chat', async (c) => {
     try {
       for await (const event of generator) {
         if (event.type === 'text_delta') {
+          if (!event.content) continue; // 跳过空内容
           await stream.writeSSE({
             data: JSON.stringify(event),
             event: 'delta',
@@ -50,6 +51,11 @@ agentRoutes.post('/chat', async (c) => {
           await stream.writeSSE({
             data: JSON.stringify(event),
             event: 'done',
+          });
+        } else if (event.type === 'error') {
+          await stream.writeSSE({
+            data: JSON.stringify(event),
+            event: 'error',
           });
         }
       }
