@@ -6,9 +6,11 @@ import { StatusBar } from './StatusBar.js';
 import { SettingsPanel } from './SettingsPanel.js';
 import { useAgent } from '../hooks/useAgent.js';
 import { useModels } from '../hooks/useModels.js';
+import { executeCommand } from '../commands.js';
+import type { CommandContext } from '../commands.js';
 
 export function App() {
-  const { messages, sendMessage, connected, streaming, error, settings, updateSettings } = useAgent();
+  const { messages, sendMessage, connected, streaming, error, setError, clearMessages, settings, updateSettings } = useAgent();
   const { providers, loading: modelsLoading } = useModels();
   const [mode, setMode] = useState<'chat' | 'settings'>('chat');
 
@@ -34,6 +36,19 @@ export function App() {
     );
   }
 
+  const handleSubmit = (text: string) => {
+    const ctx: CommandContext = {
+      settings,
+      updateSettings,
+      clearMessages,
+      setMode,
+      exit: () => process.exit(0),
+      setError,
+    };
+    if (executeCommand(text, ctx)) return;
+    sendMessage(text, settings);
+  };
+
   return (
     <Box flexDirection="column" height="100%">
       <Box flexGrow={1} flexDirection="column">
@@ -44,7 +59,7 @@ export function App() {
         )}
         <ChatPanel messages={messages} streaming={streaming} />
       </Box>
-      <InputBar onSubmit={(text) => sendMessage(text, settings)} />
+      <InputBar onSubmit={handleSubmit} />
       <StatusBar connected={connected} streaming={streaming} messageCount={messages.length} provider={settings.provider} />
     </Box>
   );

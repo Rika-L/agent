@@ -1,0 +1,112 @@
+import type { AgentSettings } from './hooks/useAgent.js';
+
+export interface CommandContext {
+  settings: AgentSettings;
+  updateSettings: (s: Partial<AgentSettings>) => void;
+  clearMessages: () => void;
+  setMode: (m: 'chat' | 'settings') => void;
+  exit: () => void;
+  setError: (msg: string) => void;
+}
+
+export interface CommandSpec {
+  name: string;
+  aliases: string[];
+  description: string;
+  usage: string;
+  run: (args: string[], ctx: CommandContext) => void;
+}
+
+const COMMANDS: CommandSpec[] = [
+  {
+    name: 'help', aliases: ['h'],
+    description: '显示所有可用命令',
+    usage: '/help',
+    run: (_args, ctx) => {
+      const lines = COMMANDS.map(c =>
+        `/${c.name}${c.aliases.length ? ` (${c.aliases.map(a => '/' + a).join(', ')})` : ''}  ${c.description}`
+      );
+      ctx.setError('可用命令:\n' + lines.join('\n'));
+    },
+  },
+  {
+    name: 'settings', aliases: [],
+    description: '打开设置面板',
+    usage: '/settings',
+    run: (_args, ctx) => ctx.setMode('settings'),
+  },
+  {
+    name: 'model', aliases: [],
+    description: '切换模型，如 /model deepseek-v4-flash',
+    usage: '/model <模型名>',
+    run: (args, ctx) => {
+      if (!args[0]) { ctx.setError('请指定模型名，如 /model deepseek-v4-flash'); return; }
+      ctx.updateSettings({ model: args[0] });
+      ctx.setError(`✓ 模型已切换为: ${args[0]}`);
+    },
+  },
+  {
+    name: 'provider', aliases: [],
+    description: '切换 AI 提供商，如 /provider deepseek',
+    usage: '/provider <提供商名>',
+    run: (args, ctx) => {
+      if (!args[0]) { ctx.setError('请指定提供商，如 /provider deepseek'); return; }
+      ctx.updateSettings({ provider: args[0] });
+      ctx.setError(`✓ 提供商已切换为: ${args[0]}`);
+    },
+  },
+  {
+    name: 'key', aliases: [],
+    description: '设置 API 密钥',
+    usage: '/key <API密钥>',
+    run: (args, ctx) => {
+      if (!args[0]) { ctx.setError('请指定 API 密钥'); return; }
+      ctx.updateSettings({ apiKey: args[0] });
+      ctx.setError('✓ API 密钥已设置');
+    },
+  },
+  {
+    name: 'reasoning', aliases: [],
+    description: '设置推理深度 (0-4): 关闭/低/中/高/深度思考',
+    usage: '/reasoning <0-4>',
+    run: (args, ctx) => {
+      const n = parseInt(args[0] ?? '', 10);
+      if (isNaN(n) || n < 0 || n > 4) {
+        ctx.setError('推理深度需为 0-4: 0=关闭 1=低 2=中 3=高 4=深度思考');
+        return;
+      }
+      const labels = ['关闭', '低', '中', '高', '深度思考'];
+      ctx.updateSettings({ reasoningDepth: n });
+      ctx.setError(`✓ 推理深度已设为: ${n} (${labels[n]})`);
+    },
+  },
+  {
+    name: 'clear', aliases: [],
+    description: '清空当前对话',
+    usage: '/clear',
+    run: (_args, ctx) => ctx.clearMessages(),
+  },
+  {
+    name: 'exit', aliases: ['quit'],
+    description: '退出 rika-agent',
+    usage: '/exit',
+    run: (_args, ctx) => ctx.exit(),
+  },
+];
+
+export function executeCommand(text: string, ctx: CommandContext): boolean {
+  if (!text.startsWith('/')) return false;
+
+  const parts = text.slice(1).trim().split(/\s+/);
+  const cmdName = parts[0]?.toLowerCase() ?? '';
+  const args = parts.slice(1);
+
+  const cmd = COMMANDS.find(c => c.name === cmdName || c.aliases.includes(cmdName));
+  if (!cmd) {
+    ctx.setError(`未知命令: /${cmdName}。输入 /help 查看可用命令`);
+    return true;
+  }
+
+  cmd.run(args, ctx);
+  return true;
+}

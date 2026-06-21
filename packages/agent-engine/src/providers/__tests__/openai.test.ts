@@ -271,6 +271,39 @@ describe('OpenAIProvider', () => {
     expect(result.toolCalls).toBeUndefined();
   });
 
+  describe('reasoning depth mapping', () => {
+    const cases = [
+      { depth: 0, expected: undefined, label: '0=不传递' },
+      { depth: 1, expected: 'low', label: '1=低' },
+      { depth: 2, expected: 'medium', label: '2=中' },
+      { depth: 3, expected: 'high', label: '3=高' },
+      { depth: 4, expected: 'xhigh', label: '4=深度思考' },
+    ];
+
+    for (const { depth, expected, label } of cases) {
+      it(`reasoningDepth=${label}`, async () => {
+        const mockModel = vi.fn();
+        (createOpenAI as Mock).mockReturnValue({ chat: mockModel });
+        const mockResult = {
+          text: Promise.resolve('ok'),
+          toolCalls: Promise.resolve([]),
+          finishReason: Promise.resolve('stop' as const),
+        };
+        (streamText as Mock).mockReturnValue(mockResult);
+
+        const provider = createOpenAIProvider();
+        await provider.generate([], [], { ...mockConfig, reasoningDepth: depth });
+
+        const callArgs = (streamText as Mock).mock.calls[0]?.[0];
+        if (expected === undefined) {
+          expect(callArgs?.providerOptions).toBeUndefined();
+        } else {
+          expect(callArgs?.providerOptions?.openai?.reasoningEffort).toBe(expected);
+        }
+      });
+    }
+  });
+
   it('should handle errors from stream property promises', async () => {
     const mockModel = vi.fn();
     (createOpenAI as Mock).mockReturnValue({ chat: mockModel });

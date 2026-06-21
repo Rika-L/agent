@@ -39,16 +39,18 @@ export function createOpenAIProvider(): LLMProvider {
             : {}),
           temperature: config.temperature ?? 0,
           maxOutputTokens: config.maxTokens ?? 4096,
-          ...(config.reasoningDepth !== undefined
+          ...(config.reasoningDepth !== undefined && config.reasoningDepth > 0
             ? {
                 providerOptions: {
                   openai: {
                     reasoningEffort:
-                      config.reasoningDepth >= 2
-                        ? 'high'
-                        : config.reasoningDepth >= 1
-                          ? 'medium'
-                          : 'low',
+                      config.reasoningDepth >= 4
+                        ? 'xhigh'
+                        : config.reasoningDepth >= 3
+                          ? 'high'
+                          : config.reasoningDepth >= 2
+                            ? 'medium'
+                            : 'low',
                   },
                 },
               }

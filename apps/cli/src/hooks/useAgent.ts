@@ -32,6 +32,8 @@ export interface UseAgentReturn {
   connected: boolean;
   streaming: boolean;
   error: string | null;
+  setError: (msg: string | null) => void;
+  clearMessages: () => void;
   settings: AgentSettings;
   updateSettings: (s: Partial<AgentSettings>) => void;
 }
@@ -240,6 +242,8 @@ export function useAgent(baseUrl = DEFAULT_BASE_URL): UseAgentReturn {
     connected,
     streaming,
     error,
+    setError: (msg) => setError(msg),
+    clearMessages: () => setMessages([]),
     settings,
     updateSettings,
   };

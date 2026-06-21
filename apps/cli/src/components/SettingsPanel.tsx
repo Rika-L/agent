@@ -12,7 +12,7 @@ interface SettingsPanelProps {
 
 type Field = 'provider' | 'model' | 'apikey' | 'reasoning';
 
-const REASONING_LABELS = ['关闭', '标准', '深度'];
+const REASONING_LABELS = ['关闭', '低', '中', '高', '深度思考'];
 
 export function SettingsPanel({ settings, updateSettings, onClose, providers }: SettingsPanelProps) {
   const [focus, setFocus] = useState<Field>('provider');
@@ -50,13 +50,13 @@ export function SettingsPanel({ settings, updateSettings, onClose, providers }: 
     if (key.leftArrow || input === 'h') {
       if (focus === 'provider') { const p = providers[(providerIdx - 1 + providers.length) % providers.length]!; save({ provider: p.id, model: p.models[0] }); }
       else if (focus === 'model') { const m = (selModelIdx - 1 + selProvider.models.length) % selProvider.models.length; save({ model: selProvider.models[m] }); }
-      else if (focus === 'reasoning') { save({ reasoningDepth: ((settings.reasoningDepth ?? 0) - 1 + 3) % 3 }); }
+      else if (focus === 'reasoning') { save({ reasoningDepth: ((settings.reasoningDepth ?? 0) - 1 + 5) % 5 }); }
       return;
     }
     if (key.rightArrow || input === 'l') {
       if (focus === 'provider') { const p = providers[(providerIdx + 1) % providers.length]!; save({ provider: p.id, model: p.models[0] }); }
       else if (focus === 'model') { const m = (selModelIdx + 1) % selProvider.models.length; save({ model: selProvider.models[m] }); }
-      else if (focus === 'reasoning') { save({ reasoningDepth: ((settings.reasoningDepth ?? 0) + 1) % 3 }); }
+      else if (focus === 'reasoning') { save({ reasoningDepth: ((settings.reasoningDepth ?? 0) + 1) % 5 }); }
       return;
     }
   });
