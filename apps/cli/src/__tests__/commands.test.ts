@@ -44,10 +44,10 @@ describe('executeCommand', () => {
     expect(ctx.updateSettings).toHaveBeenCalledWith({ model: 'deepseek-v4-flash' });
   });
 
-  it('/model 无参数时报错', () => {
+  it('/model 无参数时显示当前模型', () => {
     const ctx = mockCtx();
     executeCommand('/model', ctx);
-    expect(ctx.setError).toHaveBeenCalledWith(expect.stringContaining('请指定'));
+    expect(ctx.setError).toHaveBeenCalledWith(expect.stringContaining('当前模型'));
   });
 
   it('/provider 切换提供商', () => {
@@ -56,10 +56,22 @@ describe('executeCommand', () => {
     expect(ctx.updateSettings).toHaveBeenCalledWith({ provider: 'deepseek' });
   });
 
+  it('/provider 无参数时显示当前提供商', () => {
+    const ctx = mockCtx();
+    executeCommand('/provider', ctx);
+    expect(ctx.setError).toHaveBeenCalledWith('当前提供商: openai');
+  });
+
   it('/key 设置 API 密钥', () => {
     const ctx = mockCtx();
     executeCommand('/key sk-test', ctx);
     expect(ctx.updateSettings).toHaveBeenCalledWith({ apiKey: 'sk-test' });
+  });
+
+  it('/reasoning 无参数时显示当前深度', () => {
+    const ctx = mockCtx();
+    executeCommand('/reasoning', ctx);
+    expect(ctx.setError).toHaveBeenCalledWith('当前推理深度: 0 (关闭)');
   });
 
   it('/reasoning 0-4 有效范围', () => {
@@ -80,6 +92,24 @@ describe('executeCommand', () => {
     const ctx = mockCtx();
     executeCommand('/reasoning abc', ctx);
     expect(ctx.setError).toHaveBeenCalledWith(expect.stringContaining('0-4'));
+  });
+
+  it('/search 无参数时报错', () => {
+    const ctx = mockCtx();
+    executeCommand('/search', ctx);
+    expect(ctx.setError).toHaveBeenCalledWith(expect.stringContaining('请指定搜索关键词'));
+  });
+
+  it('/find 是 /search 的别名', () => {
+    const ctx = mockCtx({ context: { title: 'test', messageCount: 5, tokenUsage: { input: 10, output: 20 }, provider: 'openai', model: 'gpt-4.1', sessionId: 's1' } });
+    executeCommand('/find test', ctx);
+    expect(ctx.setError).toHaveBeenCalledWith(expect.stringContaining('搜索功能需要后端支持'));
+  });
+
+  it('/search 无 context 时提示不可用', () => {
+    const ctx = mockCtx();
+    executeCommand('/search keyword', ctx);
+    expect(ctx.setError).toHaveBeenCalledWith('搜索不可用');
   });
 
   it('/clear 清空对话', () => {

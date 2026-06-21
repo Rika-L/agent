@@ -29,6 +29,12 @@ export interface CommandContext {
   mcp?: {
     list: () => string;
   };
+  profiles?: {
+    save: (name: string) => void;
+    load: (name: string) => void;
+    list: () => string;
+    delete: (name: string) => void;
+  };
 }
 
 export interface CommandSpec {
@@ -54,7 +60,7 @@ export const COMMANDS: CommandSpec[] = [
       for (const cmd of COMMANDS) {
         if (cmd.name === 'help') continue;
         let key: string;
-        if (['sessions', 'session', 'rename', 'clear', 'context', 'history'].includes(cmd.name)) key = '会话';
+        if (['sessions', 'session', 'rename', 'clear', 'context', 'history', 'search'].includes(cmd.name)) key = '会话';
         else if (['model', 'provider', 'key', 'reasoning'].includes(cmd.name)) key = '模型';
         else if (['status', 'diff', 'log'].includes(cmd.name)) key = 'Git';
         else key = '系统';
@@ -82,7 +88,10 @@ export const COMMANDS: CommandSpec[] = [
     description: '切换模型，如 /model deepseek-v4-flash',
     usage: '/model <模型名>',
     run: (args, ctx) => {
-      if (!args[0]) { ctx.setError('请指定模型名，如 /model deepseek-v4-flash'); return; }
+      if (!args[0]) {
+        ctx.setError(`当前模型: ${ctx.settings.model}`);
+        return;
+      }
       ctx.updateSettings({ model: args[0] });
       ctx.setError(`✓ 模型已切换为: ${args[0]}`);
     },
@@ -92,7 +101,10 @@ export const COMMANDS: CommandSpec[] = [
     description: '切换 AI 提供商，如 /provider deepseek',
     usage: '/provider <提供商名>',
     run: (args, ctx) => {
-      if (!args[0]) { ctx.setError('请指定提供商，如 /provider deepseek'); return; }
+      if (!args[0]) {
+        ctx.setError(`当前提供商: ${ctx.settings.provider}`);
+        return;
+      }
       ctx.updateSettings({ provider: args[0] });
       ctx.setError(`✓ 提供商已切换为: ${args[0]}`);
     },
@@ -112,14 +124,29 @@ export const COMMANDS: CommandSpec[] = [
     description: '设置推理深度 (0-4): 关闭/低/中/高/深度思考',
     usage: '/reasoning <0-4>',
     run: (args, ctx) => {
-      const n = parseInt(args[0] ?? '', 10);
+      const labels = ['关闭', '低', '中', '高', '深度思考'];
+      if (!args[0]) {
+        const current = ctx.settings.reasoningDepth ?? 0;
+        ctx.setError(`当前推理深度: ${current} (${labels[current]})`);
+        return;
+      }
+      const n = parseInt(args[0], 10);
       if (isNaN(n) || n < 0 || n > 4) {
         ctx.setError('推理深度需为 0-4: 0=关闭 1=低 2=中 3=高 4=深度思考');
         return;
       }
-      const labels = ['关闭', '低', '中', '高', '深度思考'];
       ctx.updateSettings({ reasoningDepth: n });
       ctx.setError(`✓ 推理深度已设为: ${n} (${labels[n]})`);
+    },
+  },
+  {
+    name: 'search', aliases: ['find'],
+    description: '搜索当前会话消息内容',
+    usage: '/search <关键词>',
+    run: (args, ctx) => {
+      if (!args[0]) { ctx.setError('请指定搜索关键词'); return; }
+      if (!ctx.context) { ctx.setError('搜索不可用'); return; }
+      ctx.setError(`搜索功能需要后端支持。关键词: ${args.join(' ')}`);
     },
   },
   {
@@ -229,6 +256,33 @@ export const COMMANDS: CommandSpec[] = [
       if (!ctx.git) { ctx.setError('Git 不可用'); return; }
       const n = parseInt(args[0] ?? '', 10) || 10;
       ctx.setError(ctx.git.log(n));
+    },
+  },
+  {
+    name: 'profile', aliases: ['prof'],
+    description: '管理配置方案: save <名> / load <名> / list / delete <名>',
+    usage: '/profile save|load|list|delete [名称]',
+    run: (args, ctx) => {
+      if (!ctx.profiles) { ctx.setError('配置管理不可用'); return; }
+      const cmd = args[0];
+      const name = args.slice(1).join(' ');
+      if (cmd === 'save') {
+        if (!name) { ctx.setError('请指定方案名称'); return; }
+        ctx.profiles.save(name);
+        ctx.setError(`✓ 方案已保存: ${name}`);
+      } else if (cmd === 'load') {
+        if (!name) { ctx.setError('请指定方案名称'); return; }
+        ctx.profiles.load(name);
+        ctx.setError(`✓ 方案已加载: ${name}`);
+      } else if (cmd === 'list' || !cmd) {
+        ctx.setError(ctx.profiles.list());
+      } else if (cmd === 'delete') {
+        if (!name) { ctx.setError('请指定方案名称'); return; }
+        ctx.profiles.delete(name);
+        ctx.setError(`✓ 方案已删除: ${name}`);
+      } else {
+        ctx.setError('用法: /profile save|load|list|delete [名称]');
+      }
     },
   },
   {

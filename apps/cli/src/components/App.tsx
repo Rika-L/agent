@@ -10,6 +10,7 @@ import { useAgent } from '../hooks/useAgent.js';
 import { useModels } from '../hooks/useModels.js';
 import { executeCommand } from '../commands.js';
 import type { CommandContext } from '../commands.js';
+import { saveProfile, loadProfile, listProfiles, deleteProfile } from '../lib/profile-store.js';
 
 export function App() {
   const {
@@ -64,6 +65,19 @@ export function App() {
       mcp: {
         list: () => '(暂无 MCP 服务器)\n通过配置 ~/.config/rika-agent/mcp.json 添加',
       },
+      profiles: {
+        save: (name) => saveProfile(name, settings),
+        load: (name) => {
+          const p = loadProfile(name);
+          if (p) updateSettings(p);
+        },
+        list: () => {
+          const profiles = listProfiles();
+          if (profiles.length === 0) return '(暂无方案)';
+          return profiles.map(n => `  ${n}`).join('\n');
+        },
+        delete: (name) => deleteProfile(name),
+      },
       context: {
         title: currentSession?.title ?? '',
         messageCount: messages.length,
@@ -99,6 +113,7 @@ export function App() {
       <StatusBar
         connected={connected} streaming={streaming}
         messageCount={messages.length} provider={settings.provider}
+        model={settings.model}
         tokenUsage={tokenUsage} sessionTitle={currentSession?.title ?? '对话 1'}
         cost={cost} contextUsed={contextUsed} contextMax={contextMax}
       />
