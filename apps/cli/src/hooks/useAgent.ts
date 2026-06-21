@@ -78,6 +78,7 @@ export function useAgent(baseUrl = DEFAULT_BASE_URL): UseAgentReturn {
     renameSession,
     updateSessionTokens,
     updateSessionMessageCount,
+    setSessionPreview,
   } = useSessions();
 
   const updateSettings = useCallback((partial: Partial<AgentSettings>) => {
@@ -110,6 +111,11 @@ export function useAgent(baseUrl = DEFAULT_BASE_URL): UseAgentReturn {
     setStreaming(true);
 
     const mergedSettings = overrides ?? settings;
+
+    // 第一条消息时存储预览
+    if (messages.length === 0) {
+      setSessionPreview(currentSessionId, text);
+    }
 
     // 添加用户消息
     const userMsg: DisplayMessage = {

@@ -54,7 +54,7 @@ export const COMMANDS: CommandSpec[] = [
       for (const cmd of COMMANDS) {
         if (cmd.name === 'help') continue;
         let key: string;
-        if (['sessions', 'session', 'rename', 'clear', 'context'].includes(cmd.name)) key = '会话';
+        if (['sessions', 'session', 'rename', 'clear', 'context', 'history'].includes(cmd.name)) key = '会话';
         else if (['model', 'provider', 'key', 'reasoning'].includes(cmd.name)) key = '模型';
         else if (['status', 'diff', 'log'].includes(cmd.name)) key = 'Git';
         else key = '系统';
@@ -132,6 +132,15 @@ export const COMMANDS: CommandSpec[] = [
     name: 'sessions', aliases: ['ls'],
     description: '列出所有会话',
     usage: '/sessions',
+    run: (_args, ctx) => {
+      if (!ctx.sessions) { ctx.setError('会话管理不可用'); return; }
+      ctx.setError(ctx.sessions.list());
+    },
+  },
+  {
+    name: 'history', aliases: ['hist'],
+    description: '浏览历史会话列表',
+    usage: '/history',
     run: (_args, ctx) => {
       if (!ctx.sessions) { ctx.setError('会话管理不可用'); return; }
       ctx.setError(ctx.sessions.list());

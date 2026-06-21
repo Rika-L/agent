@@ -4,6 +4,7 @@ import { execSync } from 'node:child_process';
 import { ChatPanel } from './ChatPanel.js';
 import { InputBar } from './InputBar.js';
 import { StatusBar } from './StatusBar.js';
+import { estimateTokens } from './ContextBar.js';
 import { SettingsPanel } from './SettingsPanel.js';
 import { useAgent } from '../hooks/useAgent.js';
 import { useModels } from '../hooks/useModels.js';
@@ -76,6 +77,9 @@ export function App() {
     sendMessage(text, settings);
   };
 
+  const contextUsed = estimateTokens(messages);
+  const contextMax = 128000;
+
   return (
     <Box flexDirection="column" height="100%">
       <Box flexGrow={1} flexDirection="column">
@@ -91,7 +95,7 @@ export function App() {
         connected={connected} streaming={streaming}
         messageCount={messages.length} provider={settings.provider}
         tokenUsage={tokenUsage} sessionTitle={currentSession?.title ?? '对话 1'}
-        cost={cost}
+        cost={cost} contextUsed={contextUsed} contextMax={contextMax}
       />
     </Box>
   );

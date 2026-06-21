@@ -12,6 +12,8 @@ interface StoredSession {
   messageCount: number;
   tokenUsage: { input: number; output: number };
   createdAt: string;
+  /** 第一条消息的前 80 字符预览 */
+  preview?: string;
 }
 
 export function loadSessions(): Session[] {

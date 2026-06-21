@@ -2,6 +2,8 @@ import { useState, useCallback } from 'react';
 import type { Session } from '@rika-agent/shared';
 import { loadSessions, saveSessions } from '../lib/session-store.js';
 
+export type SessionWithPreview = Session & { preview?: string };
+
 export interface UseSessionsReturn {
   sessions: Session[];
   currentSessionId: string;
@@ -13,6 +15,8 @@ export interface UseSessionsReturn {
   updateSessionTokens: (id: string, usage: { input: number; output: number }) => void;
   incrementMessageCount: (id: string) => void;
   updateSessionMessageCount: (id: string, count: number) => void;
+  getSession: (id: string) => SessionWithPreview | undefined;
+  setSessionPreview: (id: string, preview: string) => void;
 }
 
 /**
@@ -22,7 +26,7 @@ export interface UseSessionsReturn {
  * 所有方法都用 useCallback 包装，引用稳定。
  */
 export function useSessions(): UseSessionsReturn {
-  const [sessions, setSessions] = useState<Session[]>(() => {
+  const [sessions, setSessions] = useState<SessionWithPreview[]>(() => {
     const loaded = loadSessions();
     if (loaded.length === 0) {
       return [{
@@ -40,9 +44,9 @@ export function useSessions(): UseSessionsReturn {
   );
 
   /** 持久化包装器 — 每次 state 变更同步写入磁盘 */
-  const persist = useCallback((next: Session[] | ((prev: Session[]) => Session[])) => {
+  const persist = useCallback((next: SessionWithPreview[] | ((prev: SessionWithPreview[]) => SessionWithPreview[])) => {
     setSessions(prev => {
-      const updated = typeof next === 'function' ? (next as (prev: Session[]) => Session[])(prev) : next;
+      const updated = typeof next === 'function' ? (next as (prev: SessionWithPreview[]) => SessionWithPreview[])(prev) : next;
       saveSessions(updated);
       return updated;
     });
@@ -52,7 +56,7 @@ export function useSessions(): UseSessionsReturn {
   const createSession = useCallback(() => {
     const id = `session_${Date.now()}`;
     persist(prev => {
-      const newSession: Session = {
+      const newSession: SessionWithPreview = {
         id,
         title: `对话 ${prev.length + 1}`,
         messageCount: 0,
@@ -89,7 +93,7 @@ export function useSessions(): UseSessionsReturn {
       }
       if (prev.length <= 1) {
         // 最后一个会话不可删除 — 重置为初始会话
-        const resetSession: Session = {
+        const resetSession: SessionWithPreview = {
           id: `session_${Date.now()}`,
           title: '对话 1',
           messageCount: 0,
@@ -140,6 +144,20 @@ export function useSessions(): UseSessionsReturn {
     );
   }, [persist]);
 
+  /** 按 ID 查找会话 */
+  const getSession = useCallback((id: string): SessionWithPreview | undefined => {
+    return sessions.find(s => s.id === id);
+  }, [sessions]);
+
+  /** 设置会话预览文本（第一条消息截断 80 字符） */
+  const setSessionPreview = useCallback((id: string, preview: string) => {
+    persist(prev =>
+      prev.map(s =>
+        s.id === id ? { ...s, preview: preview.slice(0, 80) } : s,
+      ),
+    );
+  }, [persist]);
+
   return {
     sessions,
     currentSessionId,
@@ -153,5 +171,7 @@ export function useSessions(): UseSessionsReturn {
     updateSessionTokens,
     incrementMessageCount,
     updateSessionMessageCount,
+    getSession,
+    setSessionPreview,
   };
 }
