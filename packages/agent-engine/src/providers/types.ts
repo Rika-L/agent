@@ -33,6 +33,8 @@ export interface LLMResponse {
   }>;
   /** 结束原因 */
   finishReason: 'stop' | 'tool_use' | 'error';
+  /** Token 用量 (如可用) */
+  usage?: { promptTokens: number; completionTokens: number };
 }
 
 export interface LLMProvider {

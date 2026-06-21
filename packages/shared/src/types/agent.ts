@@ -36,7 +36,7 @@ export type AgentEvent =
   | { type: 'tool_use'; toolCall: ToolCall }
   | { type: 'tool_result'; toolCallId: string; result: ToolResult }
   | { type: 'error'; message: string }
-  | { type: 'done'; content: string };
+  | { type: 'done'; content: string; usage?: { inputTokens: number; outputTokens: number; totalTokens: number } };
 
 export type AgentTerminal =
   | { reason: 'completed'; content: string }

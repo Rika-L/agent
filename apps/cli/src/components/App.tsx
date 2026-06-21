@@ -10,7 +10,11 @@ import { executeCommand } from '../commands.js';
 import type { CommandContext } from '../commands.js';
 
 export function App() {
-  const { messages, sendMessage, connected, streaming, error, setError, clearMessages, settings, updateSettings } = useAgent();
+  const {
+    messages, sendMessage, connected, streaming, error, setError,
+    clearMessages, settings, updateSettings,
+    sessions, currentSessionId, currentSession, createSession, switchSession, deleteSession, tokenUsage,
+  } = useAgent();
   const { providers, loading: modelsLoading } = useModels();
   const [mode, setMode] = useState<'chat' | 'settings'>('chat');
 
@@ -44,6 +48,19 @@ export function App() {
       setMode,
       exit: () => process.exit(0),
       setError,
+      sessions: {
+        list: () => sessions.map(s => `${s.id}: ${s.title} (${s.messageCount}条, ${s.tokenUsage.input}→${s.tokenUsage.output})`).join('\n'),
+        create: () => createSession(),
+        switchTo: (id) => switchSession(id),
+      },
+      context: {
+        title: currentSession?.title ?? '',
+        messageCount: messages.length,
+        tokenUsage,
+        provider: settings.provider,
+        model: settings.model,
+        sessionId: currentSessionId,
+      },
     };
     if (executeCommand(text, ctx)) return;
     sendMessage(text, settings);
@@ -60,7 +77,11 @@ export function App() {
         <ChatPanel messages={messages} streaming={streaming} />
       </Box>
       <InputBar onSubmit={handleSubmit} />
-      <StatusBar connected={connected} streaming={streaming} messageCount={messages.length} provider={settings.provider} />
+      <StatusBar
+        connected={connected} streaming={streaming}
+        messageCount={messages.length} provider={settings.provider}
+        tokenUsage={tokenUsage} sessionTitle={currentSession?.title ?? '对话 1'}
+      />
     </Box>
   );
 }

@@ -6,16 +6,18 @@ interface StatusBarProps {
   streaming: boolean;
   messageCount: number;
   provider: string;
+  tokenUsage: { input: number; output: number };
+  sessionTitle: string;
 }
 
-export function StatusBar({ connected, streaming, messageCount, provider }: StatusBarProps) {
+export function StatusBar({ connected, streaming, messageCount, provider, tokenUsage, sessionTitle }: StatusBarProps) {
   return (
     <Box justifyContent="space-between" paddingX={1}>
       <Text dimColor>
-        {connected ? '● 已连接' : '○ 未连接'} | {streaming ? '▶ 流式输出中' : '■ 空闲'} | {provider}
+        ● {connected ? '已连接' : '未连接'} | {streaming ? '▶ 流式' : '■ 空闲'} | {provider} | ⚡ {tokenUsage.input}→{tokenUsage.output}
       </Text>
       <Text dimColor>
-        ESC 设置 | rika-agent v0.1 | {messageCount} 条
+        {sessionTitle} | ESC 设置 | rika-agent v0.1 | {messageCount} 条
       </Text>
     </Box>
   );

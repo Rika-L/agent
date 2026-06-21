@@ -57,6 +57,7 @@ function makeStreamTextResult(overrides: Partial<{
       input: Record<string, unknown>;
     }>;
   finishReason: string;
+  usage: { promptTokens: number; completionTokens: number; totalTokens: number };
 }> = {}) {
   return {
     text: Promise.resolve(overrides.text ?? 'Hello!'),
@@ -69,6 +70,9 @@ function makeStreamTextResult(overrides: Partial<{
       })) ?? [],
     ),
     finishReason: Promise.resolve(overrides.finishReason ?? 'stop'),
+    usage: Promise.resolve(
+      overrides.usage ?? { promptTokens: 5, completionTokens: 10, totalTokens: 15 },
+    ),
   };
 }
 
@@ -429,6 +433,28 @@ describe('Anthropic Provider', () => {
         defaultConfig,
       );
       expect(result.finishReason).toBe(expected);
+    });
+  });
+
+  describe('generate() - token usage', () => {
+    it('should extract token usage from response', async () => {
+      mockStreamText.mockReturnValue(
+        makeStreamTextResult({
+          text: 'Hello!',
+          usage: { promptTokens: 10, completionTokens: 20, totalTokens: 30 },
+        }),
+      );
+
+      const provider = createAnthropicProvider();
+      const result = await provider.generate(
+        [defaultMessage],
+        [],
+        defaultConfig,
+      );
+
+      expect(result.usage).toBeDefined();
+      expect(result.usage!.promptTokens).toBe(10);
+      expect(result.usage!.completionTokens).toBe(20);
     });
   });
 

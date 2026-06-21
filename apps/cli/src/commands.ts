@@ -7,6 +7,19 @@ export interface CommandContext {
   setMode: (m: 'chat' | 'settings') => void;
   exit: () => void;
   setError: (msg: string) => void;
+  sessions?: {
+    list: () => string;
+    create: () => void;
+    switchTo: (id: string) => void;
+  };
+  context?: {
+    title: string;
+    messageCount: number;
+    tokenUsage: { input: number; output: number };
+    provider: string;
+    model: string;
+    sessionId: string;
+  };
 }
 
 export interface CommandSpec {
@@ -85,6 +98,43 @@ export const COMMANDS: CommandSpec[] = [
     description: '清空当前对话',
     usage: '/clear',
     run: (_args, ctx) => ctx.clearMessages(),
+  },
+  {
+    name: 'sessions', aliases: ['ls'],
+    description: '列出所有会话',
+    usage: '/sessions',
+    run: (_args, ctx) => {
+      if (!ctx.sessions) { ctx.setError('会话管理不可用'); return; }
+      ctx.setError(ctx.sessions.list());
+    },
+  },
+  {
+    name: 'session', aliases: [],
+    description: '新建或切换会话: new / <id>',
+    usage: '/session new | /session <id>',
+    run: (args, ctx) => {
+      if (!args[0]) { ctx.setError('请指定 new 或会话 ID'); return; }
+      if (!ctx.sessions) { ctx.setError('会话管理不可用'); return; }
+      if (args[0] === 'new') { ctx.sessions.create(); ctx.setError('✓ 已创建新会话'); return; }
+      ctx.sessions.switchTo(args[0]);
+      ctx.setError(`✓ 已切换到会话: ${args[0]}`);
+    },
+  },
+  {
+    name: 'context', aliases: ['info'],
+    description: '查看当前会话上下文信息',
+    usage: '/context',
+    run: (_args, ctx) => {
+      if (!ctx.context) { ctx.setError('上下文信息不可用'); return; }
+      const c = ctx.context;
+      ctx.setError([
+        `会话: ${c.title} (${c.sessionId})`,
+        `消息数: ${c.messageCount}`,
+        `Token: ${c.tokenUsage.input} in / ${c.tokenUsage.output} out`,
+        `提供商: ${c.provider}`,
+        `模型: ${c.model}`,
+      ].join('\n'));
+    },
   },
   {
     name: 'exit', aliases: ['quit'],

@@ -40,10 +40,11 @@ export function createAnthropicProvider(): LLMProvider {
         maxOutputTokens: config.maxTokens ?? 4096,
       });
 
-      const [text, toolCalls, finishReason] = await Promise.all([
+      const [text, toolCalls, finishReason, usage] = await Promise.all([
         result.text,
         result.toolCalls,
         result.finishReason,
+        result.usage,
       ]);
 
       const mappedToolCalls = toolCalls?.map((tc) => ({
@@ -57,6 +58,12 @@ export function createAnthropicProvider(): LLMProvider {
         toolCalls:
           mappedToolCalls?.length ? mappedToolCalls : undefined,
         finishReason: mapFinishReason(finishReason),
+        usage: usage
+          ? {
+              promptTokens: usage.promptTokens,
+              completionTokens: usage.completionTokens,
+            }
+          : undefined,
       };
     },
   };

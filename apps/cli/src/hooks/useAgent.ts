@@ -6,8 +6,10 @@
  */
 
 import { useState, useCallback, useRef, useEffect } from 'react';
-import type { ToolCall, ToolResult, AgentEvent } from '@rika-agent/shared';
+import type { ToolCall, ToolResult, AgentEvent, Session } from '@rika-agent/shared';
 import { loadSettings, saveSettings } from '../lib/settings-store.js';
+import { parseSSEStream } from '../lib/sse-parser.js';
+import { useSessions } from './useSessions.js';
 
 export interface DisplayMessage {
   id: string;
@@ -36,39 +38,13 @@ export interface UseAgentReturn {
   clearMessages: () => void;
   settings: AgentSettings;
   updateSettings: (s: Partial<AgentSettings>) => void;
-}
-
-/**
- * 解析 SSE 流，逐行读取 event/data 对并回调。
- */
-async function parseSSEStream(
-  reader: ReadableStreamDefaultReader<Uint8Array>,
-  onEvent: (event: string, data: string) => void,
-): Promise<void> {
-  const decoder = new TextDecoder();
-  let buffer = '';
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split('\n');
-    buffer = lines.pop() ?? '';
-
-    let currentEvent = '';
-    for (const line of lines) {
-      if (line.startsWith('event: ')) {
-        currentEvent = line.slice(7).trim();
-      } else if (line.startsWith('data: ')) {
-        const data = line.slice(6);
-        if (currentEvent) {
-          onEvent(currentEvent, data);
-          currentEvent = '';
-        }
-      }
-    }
-  }
+  sessions: Session[];
+  currentSessionId: string;
+  currentSession: Session | undefined;
+  createSession: () => void;
+  switchSession: (id: string) => void;
+  deleteSession: (id: string) => void;
+  tokenUsage: { input: number; output: number };
 }
 
 let nextMessageId = 1;
@@ -84,7 +60,19 @@ export function useAgent(baseUrl = DEFAULT_BASE_URL): UseAgentReturn {
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [settings, setSettings] = useState<AgentSettings>(() => loadSettings());
+  const [tokenUsage, setTokenUsage] = useState<{ input: number; output: number }>({ input: 0, output: 0 });
   const abortRef = useRef<AbortController | null>(null);
+
+  const {
+    sessions,
+    currentSessionId,
+    currentSession,
+    createSession: sessionCreate,
+    switchSession,
+    deleteSession,
+    updateSessionTokens,
+    updateSessionMessageCount,
+  } = useSessions();
 
   const updateSettings = useCallback((partial: Partial<AgentSettings>) => {
     setSettings(prev => {
@@ -100,6 +88,11 @@ export function useAgent(baseUrl = DEFAULT_BASE_URL): UseAgentReturn {
       abortRef.current?.abort();
     };
   }, []);
+
+  // 同步消息数到当前会话
+  useEffect(() => {
+    updateSessionMessageCount(currentSessionId, messages.length);
+  }, [messages.length, currentSessionId, updateSessionMessageCount]);
 
   const sendMessage = useCallback(async (text: string, overrides?: AgentSettings) => {
     // 中断上一次尚未完成的请求
@@ -212,6 +205,11 @@ export function useAgent(baseUrl = DEFAULT_BASE_URL): UseAgentReturn {
 
           case 'done': {
             setStreaming(false);
+            if (event.usage) {
+              const usage = { input: event.usage.inputTokens, output: event.usage.outputTokens };
+              setTokenUsage(usage);
+              updateSessionTokens(currentSessionId, usage);
+            }
             break;
           }
         }
@@ -243,8 +241,22 @@ export function useAgent(baseUrl = DEFAULT_BASE_URL): UseAgentReturn {
     streaming,
     error,
     setError: (msg) => setError(msg),
-    clearMessages: () => setMessages([]),
+    clearMessages: () => {
+      setMessages([]);
+      setTokenUsage({ input: 0, output: 0 });
+    },
     settings,
     updateSettings,
+    sessions,
+    currentSessionId,
+    currentSession,
+    createSession: () => {
+      sessionCreate();
+      setMessages([]);
+      setTokenUsage({ input: 0, output: 0 });
+    },
+    switchSession,
+    deleteSession,
+    tokenUsage,
   };
 }

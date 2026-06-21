@@ -304,6 +304,30 @@ describe('OpenAIProvider', () => {
     }
   });
 
+  it('should extract token usage from response', async () => {
+    const mockModel = vi.fn();
+    (createOpenAI as Mock).mockReturnValue({ chat: mockModel });
+
+    const mockStreamResult = {
+      text: Promise.resolve('Hello!'),
+      toolCalls: Promise.resolve([]),
+      finishReason: Promise.resolve('stop' as const),
+      usage: Promise.resolve({
+        promptTokens: 10,
+        completionTokens: 20,
+        totalTokens: 30,
+      }),
+    };
+    (streamText as Mock).mockReturnValue(mockStreamResult);
+
+    const provider = createOpenAIProvider();
+    const result = await provider.generate([], [], mockConfig);
+
+    expect(result.usage).toBeDefined();
+    expect(result.usage!.promptTokens).toBe(10);
+    expect(result.usage!.completionTokens).toBe(20);
+  });
+
   it('should handle errors from stream property promises', async () => {
     const mockModel = vi.fn();
     (createOpenAI as Mock).mockReturnValue({ chat: mockModel });

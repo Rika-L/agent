@@ -24,6 +24,8 @@ export async function* createAgentLoop(
 ): AsyncGenerator<AgentEvent, AgentTerminal, void> {
   const { config, tools, initialMessages, signal } = params;
   let turnCount = 0;
+  let totalInputTokens = 0;
+  let totalOutputTokens = 0;
   const messages: Message[] = initialMessages ?? [];
 
   // 创建 LLM Provider 实例 (在循环外创建，复用实例)
@@ -69,10 +71,16 @@ export async function* createAgentLoop(
 
     yield { type: 'text_delta', content: response.content };
 
+    // 步骤 3.5: 累积 token 用量
+    if (response.usage) {
+      totalInputTokens += response.usage.promptTokens;
+      totalOutputTokens += response.usage.completionTokens;
+    }
+
     // 步骤 4: 根据 finishReason 分支处理
     switch (response.finishReason) {
       case 'stop': {
-        yield { type: 'done', content: response.content };
+        yield { type: 'done', content: response.content, usage: { inputTokens: totalInputTokens, outputTokens: totalOutputTokens, totalTokens: totalInputTokens + totalOutputTokens } };
         return { reason: 'completed', content: response.content };
       }
       case 'tool_use':
@@ -90,7 +98,7 @@ export async function* createAgentLoop(
     const toolCalls = response.toolCalls ?? [];
     if (toolCalls.length === 0) {
       // finishReason 为 tool_use 但无工具调用 → 视为完成
-      yield { type: 'done', content: response.content };
+      yield { type: 'done', content: response.content, usage: { inputTokens: totalInputTokens, outputTokens: totalOutputTokens, totalTokens: totalInputTokens + totalOutputTokens } };
       return { reason: 'completed', content: response.content };
     }
 
