@@ -31,7 +31,7 @@ export function createOpenAIProvider(): LLMProvider {
         const { system, modelMessages } = toModelMessages(messages);
 
         const result = streamText({
-          model: openai(config.model),
+          model: openai.chat(config.model),
           messages: modelMessages,
           ...(system ? { system } : {}),
           ...(Object.keys(tools).length > 0

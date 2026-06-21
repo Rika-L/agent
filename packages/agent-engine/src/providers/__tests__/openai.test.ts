@@ -52,7 +52,7 @@ describe('OpenAIProvider', () => {
 
   it('should create OpenAI with correct config', async () => {
     const mockModel = vi.fn();
-    (createOpenAI as Mock).mockReturnValue(mockModel);
+    (createOpenAI as Mock).mockReturnValue({ chat: mockModel });
 
     const mockStreamResult = {
       text: Promise.resolve('Hello!'),
@@ -73,7 +73,7 @@ describe('OpenAIProvider', () => {
 
   it('should work without optional baseUrl', async () => {
     const mockModel = vi.fn();
-    (createOpenAI as Mock).mockReturnValue(mockModel);
+    (createOpenAI as Mock).mockReturnValue({ chat: mockModel });
 
     const mockStreamResult = {
       text: Promise.resolve('Hello!'),
@@ -96,7 +96,7 @@ describe('OpenAIProvider', () => {
 
   it('should map messages to AI SDK format', async () => {
     const mockModel = vi.fn();
-    (createOpenAI as Mock).mockReturnValue(mockModel);
+    (createOpenAI as Mock).mockReturnValue({ chat: mockModel });
 
     const mockStreamResult = {
       text: Promise.resolve('Reply'),
@@ -127,7 +127,7 @@ describe('OpenAIProvider', () => {
 
   it('should pass model and generation config to streamText', async () => {
     const mockModel = vi.fn(() => 'gpt-4o-instance');
-    (createOpenAI as Mock).mockReturnValue(mockModel);
+    (createOpenAI as Mock).mockReturnValue({ chat: mockModel });
 
     const mockStreamResult = {
       text: Promise.resolve('Hello!'),
@@ -150,7 +150,7 @@ describe('OpenAIProvider', () => {
 
   it('should return text content on stop finish reason', async () => {
     const mockModel = vi.fn();
-    (createOpenAI as Mock).mockReturnValue(mockModel);
+    (createOpenAI as Mock).mockReturnValue({ chat: mockModel });
 
     const mockStreamResult = {
       text: Promise.resolve('Hello world!'),
@@ -169,7 +169,7 @@ describe('OpenAIProvider', () => {
 
   it('should map tool-calls finish reason to tool_use LLMResponse', async () => {
     const mockModel = vi.fn();
-    (createOpenAI as Mock).mockReturnValue(mockModel);
+    (createOpenAI as Mock).mockReturnValue({ chat: mockModel });
 
     const mockToolCalls = [
       {
@@ -202,7 +202,7 @@ describe('OpenAIProvider', () => {
 
   it('should handle empty tool calls', async () => {
     const mockModel = vi.fn();
-    (createOpenAI as Mock).mockReturnValue(mockModel);
+    (createOpenAI as Mock).mockReturnValue({ chat: mockModel });
 
     const mockStreamResult = {
       text: Promise.resolve('Just text'),
@@ -221,7 +221,7 @@ describe('OpenAIProvider', () => {
 
   it('should convert Tool parameters to AI SDK tool format', async () => {
     const mockModel = vi.fn();
-    (createOpenAI as Mock).mockReturnValue(mockModel);
+    (createOpenAI as Mock).mockReturnValue({ chat: mockModel });
 
     const mockStreamResult = {
       text: Promise.resolve('Using tools'),
@@ -258,7 +258,7 @@ describe('OpenAIProvider', () => {
 
   it('should handle streamText sync errors and return error finish reason', async () => {
     const mockModel = vi.fn();
-    (createOpenAI as Mock).mockReturnValue(mockModel);
+    (createOpenAI as Mock).mockReturnValue({ chat: mockModel });
     (streamText as Mock).mockImplementation(() => {
       throw new Error('API call failed');
     });
@@ -273,7 +273,7 @@ describe('OpenAIProvider', () => {
 
   it('should handle errors from stream property promises', async () => {
     const mockModel = vi.fn();
-    (createOpenAI as Mock).mockReturnValue(mockModel);
+    (createOpenAI as Mock).mockReturnValue({ chat: mockModel });
 
     const mockStreamResult = {
       text: Promise.reject(new Error('Stream failed')),
