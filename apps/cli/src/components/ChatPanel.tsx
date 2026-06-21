@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box, Text } from 'ink';
 import type { DisplayMessage } from '../hooks/useAgent.js';
+import { MarkdownRenderer } from './MarkdownRenderer.js';
 
 interface ChatPanelProps {
   messages: DisplayMessage[];
@@ -18,7 +19,11 @@ export function ChatPanel({ messages, streaming }: ChatPanelProps) {
           <Text bold color={msg.role === 'user' ? 'green' : 'cyan'}>
             {msg.role === 'user' ? '▸ 你' : '▸ Agent'}
           </Text>
-          <Text>{msg.content || (streaming ? '...' : '')}</Text>
+          {msg.content ? (
+            <MarkdownRenderer content={msg.content} />
+          ) : streaming ? (
+            <Text dimColor>...</Text>
+          ) : null}
           {msg.toolCalls && msg.toolCalls.length > 0 && (
             <Box flexDirection="column" marginLeft={2} marginTop={1}>
               {msg.toolCalls.map((tc, i) => {
