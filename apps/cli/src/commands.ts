@@ -148,10 +148,15 @@ export const COMMANDS: CommandSpec[] = [
   },
   {
     name: 'session', aliases: [],
-    description: '新建或切换会话: new / <id>',
-    usage: '/session new | /session <id>',
+    description: '查看当前会话信息，或新建/切换会话',
+    usage: '/session | /session new | /session <id>',
     run: (args, ctx) => {
-      if (!args[0]) { ctx.setError('请指定 new 或会话 ID'); return; }
+      if (!args[0]) {
+        if (!ctx.context) { ctx.setError('会话信息不可用'); return; }
+        const c = ctx.context;
+        ctx.setError(`📋 当前会话: ${c.title} (${c.sessionId})\n📝 ${c.messageCount} 条消息\n⚡ ${c.tokenUsage.input}→${c.tokenUsage.output}\n🔤 ${c.provider} · 🤖 ${c.model}`);
+        return;
+      }
       if (!ctx.sessions) { ctx.setError('会话管理不可用'); return; }
       if (args[0] === 'new') { ctx.sessions.create(); ctx.setError('✓ 已创建新会话'); return; }
       ctx.sessions.switchTo(args[0]);

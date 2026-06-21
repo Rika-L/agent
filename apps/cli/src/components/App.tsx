@@ -51,7 +51,12 @@ export function App() {
       exit: () => process.exit(0),
       setError,
       sessions: {
-        list: () => sessions.map(s => `${s.id}: ${s.title} (${s.messageCount}条, ${s.tokenUsage.input}→${s.tokenUsage.output})`).join('\n'),
+        list: () => {
+          const all = sessions.map(s =>
+            `${s.id === currentSessionId ? '→' : ' '} ${s.id}: ${s.title} — ${s.messageCount}条, ${s.tokenUsage.input}→${s.tokenUsage.output}`
+          ).join('\n');
+          return `会话列表:\n${all}\n\n使用 /session <id> 切换`;
+        },
         create: () => createSession(),
         switchTo: (id) => switchSession(id),
       },

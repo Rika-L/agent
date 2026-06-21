@@ -40,7 +40,12 @@ export function ChatPanel({ messages, streaming }: ChatPanelProps) {
                         {isDiffOutput(result.result.output) ? (
                           <DiffViewer content={String(result.result.output)} />
                         ) : (
-                          <Text dimColor>→ {String(result.result.output).slice(0, 200)}</Text>
+                          <Box marginLeft={2}>
+                            <Text dimColor>→ {String(result.result.output).slice(0, 100)}</Text>
+                            {String(result.result.output).length > 100 && (
+                              <Text dimColor> ...</Text>
+                            )}
+                          </Box>
                         )}
                       </Box>
                     )}
